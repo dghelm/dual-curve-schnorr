@@ -15,6 +15,23 @@ The material this project builds on. Third-party documents are linked, not redis
 
 Related: [Bird-of-Prey 2: non-malleable Schnorr PQ signatures](https://delvingbitcoin.org/t/bird-of-prey-2-non-malleable-schnorr-pq-signatures/2514), and [SHRINCS](https://delvingbitcoin.org/t/shrincs-324-byte-stateful-post-quantum-signatures-with-static-backups/2158).
 
+### Separate PQ-signature-as-challenge study
+
+[pq-signature-as-challenge.md](pq-signature-as-challenge.md) freezes posts 2–4
+of #3493, version 6 of [#2514/1](https://delvingbitcoin.org/t/bird-of-prey-2-non-malleable-schnorr-pq-signatures/2514/1),
+and version 1 of [#2158/1](https://delvingbitcoin.org/t/shrincs-324-byte-stateful-post-quantum-signatures-with-static-backups/2158/1).
+It is separate from SPEC and milestone 7; its version table records exact
+post timestamps and distinguishes literal equations from analytical repairs.
+
+- Jonas Janneck, *Bird of Prey: Practical Signature Combiners Preserving Strong
+  Unforgeability*, [ePrint 2025/1844](https://eprint.iacr.org/2025/1844),
+  [inspected full version 20260428T172000Z](https://opencryptology.org/2025/1844/versions/20260428T172000Z.pdf).
+  Figure 6 defines BoP-2; Definitions 2, 6 and 14 and Theorem 6 identify
+  signature spreadness, message-bound security and random-message validity.
+  [EUROCRYPT 2026 publication](https://doi.org/10.1007/978-3-032-25317-0_8).
+  The ePrint record identifies a CC BY license; this repository links the
+  paper and keeps any local copy untracked.
+
 ## Standards and test data
 
 - **SEC 2:** Certicom Research, *SEC 2: Recommended Elliptic Curve Domain Parameters*, version 2.0, 2010. <https://www.secg.org/sec2-v2.pdf>. Source of the secp256k1 and secp521r1 (P-521) parameters checked by `reference/test_curves.py`.
