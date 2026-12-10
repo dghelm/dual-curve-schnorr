@@ -81,3 +81,12 @@ end SecurityAudit
 #print axioms OracleComp.le_prEvent_isSome_seededFork
 #print axioms FiatShamir.Fork.replayForkingBound
 #print axioms DualCurveSecurity.Fixing.shared_prefix_fixes_commitment
+#print axioms DualCurveSecurity.Suite.coreLiftSignature_eq
+#print axioms DualCurveSecurity.Suite.all_games_probability
+#print axioms DualCurveSecurity.Suite.perfectlyComplete
+#print axioms DualCurveSecurity.Encoding.innerInput_injective
+#print axioms DualCurveSecurity.Encoding.combineInput_injective
+#print axioms DualCurveSecurity.Sampling.nonzero_transcript
+#print axioms DualCurveSecurity.Sampling.commitment_predictability
+#print axioms DualCurveSecurity.Sampling.oneShotSimulator_abort
+#print axioms DualCurveSecurity.Sampling.oneShotSimulator_mass

@@ -1,5 +1,8 @@
 module
 
 public import DualCurveSecurity.Fixing
+public import DualCurveSecurity.GameAdapter
+public import DualCurveSecurity.Sampling
 
-/-! Stage 7.0 only. No signature game or unforgeability theorem is defined. -/
+/-! Security development through Stage 7.1: explicit games, SPEC adapter and
+completeness. No unforgeability reduction is proved by these stages. -/

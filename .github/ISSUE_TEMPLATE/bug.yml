@@ -1,0 +1,25 @@
+name: Bug
+description: Report an implementation, build or tooling problem
+title: '[Bug] '
+body:
+  - type: input
+    id: revision
+    attributes:
+      label: Revision and environment
+      description: Include the commit, OS, Lean/Python versions and OpenSSL availability.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include exact commands and fixed test inputs. Never include real secrets.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Include relevant error output and distinguish it from any security claim.
+    validations:
+      required: true

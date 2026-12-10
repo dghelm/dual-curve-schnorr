@@ -1,5 +1,8 @@
 # Stage 7.0 feasibility gate
 
+Historical accepted Stage 7.0 report. The authorized next stage is documented
+separately in [STAGE71.md](STAGE71.md).
+
 **Verdict: GO for parent-authorized Stage 7.1. Stage 7.1 has not started.**
 The pinned Schnorr and replay targets build, their inspected proof dependencies
 use only the allowed axioms, and a deterministic fixing prototype checks in Lean.
@@ -154,6 +157,12 @@ schedule differs from the contextual-fork schedule above. Stage 7.1 definition
 review must reconcile the replay choices and their distribution/efficiency
 arguments before either written bound is attached to a mechanized reduction.
 
+Stage 7.1 update (2026-12-10): the paragraph above records the historical 7.0
+disagreement. Reference and Proof now agree on contextual replay: retain the
+prefix and resample the focused fresh, unprogrammed H_c-miss answer and all
+residual randomness. The Reference STATUS and written §3/§4 now adopt that
+schedule. Stage 7.1 definitions and correspondence checks are in progress.
+
 The future proof must connect physical sampling occurrences to logical combiner
 queries, track `q_1`, `q_2`, `q_c`, `q_S` including simulation and verification,
 and derive prefix equality of the projected inner/combiner trace. Unqueried
@@ -266,5 +275,5 @@ builds, and found no material Stage 7.0 issue. It specifically confirmed
 satisfiable fixing premises, the audit's stated scope, and the distinction
 between this gate and the remaining game/probability/runtime claims.
 
-**Handoff state: stopped for the parent.** Stage 7.1 has not started. No commit,
+**Stage 7.0 handoff state (historical): stopped for the parent.** Stage 7.1 had not started. No commit,
 push or publication was performed by this lane.

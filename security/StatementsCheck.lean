@@ -62,3 +62,33 @@ example :
     let t : Trace Nat Nat := [.inner 7 11, .inner 8 11, .combine 11]
     InnerCollision t := by
   exact ⟨0, 1, 7, 8, 11, rfl, rfl, by decide⟩
+
+section Stage71
+set_option linter.concreteInstances false
+open DCS DualCurveSecurity
+variable [Fact (Nat.Prime RealEnvelope.n₁)] [Fact (Nat.Prime RealEnvelope.n₂)]
+variable {A₁ A₂ : Type} [AddCommGroup A₁] [AddCommGroup A₂]
+  [Module F₁ A₁] [Module F₂ A₂] [DecidableEq A₁] [DecidableEq A₂]
+
+example (P : Suite A₁ A₂) :
+    P.validSignature.PerfectlyComplete runtime := P.perfectlyComplete
+
+example (P : Suite A₁ A₂) : P.coreLiftSignature = P.signature := P.coreLiftSignature_eq
+
+example (P : Suite A₁ A₂) (side : Survivor)
+    (adv : Suite.BrokenAdversary (A₁ := A₁) (A₂ := A₂) side) :
+    runtime.evalDist (P.coreBrokenExperiment side adv) {true} =
+      runtime.evalDist (P.brokenExperiment side adv) {true} := by rw [P.broken_adapter]
+
+example (P : Suite A₁ A₂) (pk : A₁ × A₂) (m : Message)
+    (hm : ¬ inDomain m) (bs : Envelope) : P.verify pk m bs = pure false :=
+  P.verify_outside_domain pk m hm bs
+
+end Stage71
+
+example : Fintype.card DCS.Challenge = 2^256 := DualCurveSecurity.challenge_card
+
+example (sig : DCS.Signature DualCurveSecurity.F₁ DualCurveSecurity.F₂) :
+    DCS.decodeSignature DCS.RealEnvelope.codec₁ DCS.RealEnvelope.codec₂
+      (DCS.encodeSignature DCS.RealEnvelope.codec₁ DCS.RealEnvelope.codec₂ sig) = .ok sig :=
+  DualCurveSecurity.Encoding.envelope_roundtrip sig
