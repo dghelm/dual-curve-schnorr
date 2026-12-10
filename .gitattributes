@@ -2,3 +2,6 @@
 
 
 *.lean linguist-language=Lean
+
+# Upstream test fixtures: keep exact bytes (BIP340 CSV uses CRLF)
+reference/data/** -text
