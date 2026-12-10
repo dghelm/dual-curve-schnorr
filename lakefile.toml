@@ -1,0 +1,35 @@
+name = "dualcurveschnorr"
+version = "0.1.0"
+defaultTargets = ["DualCurveSchnorr", "Checks", "Tests"]
+
+# Mathlib release tag v4.36.0, matching lean-toolchain. Resolve the commit in
+# lake-manifest.json; do not float this pin.
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+# Layout follows the Model / Scheme / Statements / Proof split of
+# ethereum/lean-sphincs@1758c48e (organization only; no code or assurance is inherited).
+#   Model/       the setting: abstract prime-order groups, hash interfaces, what a scheme is
+#   Scheme/      the normative construction (SPEC.md in Lean), codecs, toy instantiation
+#   Statements/  headline theorem statements, each proved by a term from Proof/
+#   Proof/       proofs
+# `DualCurveSchnorr.lean` imports every library module.
+[[lean_lib]]
+name = "DualCurveSchnorr"
+roots = ["DualCurveSchnorr", "Model", "Scheme", "Statements", "Proof"]
+globs = ["DualCurveSchnorr", "Model.+", "Scheme.+", "Statements.+", "Proof.+"]
+leanOptions = { warningAsError = true, autoImplicit = false, relaxedAutoImplicit = false }
+
+# Axiom and statement checks, warnings as errors: a `sorry` fails the build.
+[[lean_lib]]
+name = "Checks"
+roots = ["AxiomsCheck", "StatementsCheck"]
+leanOptions = { warningAsError = true, autoImplicit = false, relaxedAutoImplicit = false }
+
+# Known-answer and expected-rejection checks (`#guard`); the build runs them.
+[[lean_lib]]
+name = "Tests"
+globs = ["Tests.+"]
+leanOptions = { warningAsError = true, autoImplicit = false, relaxedAutoImplicit = false }

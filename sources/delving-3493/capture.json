@@ -1,0 +1,110 @@
+[
+  {
+    "local_path": "sources/combined-curves-3493/topic.json",
+    "source_url": "https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493",
+    "method": "Original public Discourse topic JSON",
+    "scope": "All one post in the public topic stream at retrieval; IDs/count checked; no edit-history/future-reply claim.",
+    "retrieved_utc": "2026-12-10T17:07:46.083101+00:00",
+    "sha256": "04bcabac5044bd8f20d7c812bc1b483f5f365e5e6232f869edc5ad319fca5e81",
+    "topic_id": 3493,
+    "post_id": 9927,
+    "post_version": 1,
+    "capture_url": "https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493.json"
+  },
+  {
+    "local_path": "sources/combined-curves-3493/post.json",
+    "source_url": "https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/1",
+    "method": "Original public Discourse post JSON",
+    "scope": "Includes original Markdown, cooked HTML and revision metadata.",
+    "retrieved_utc": "2026-12-10T17:07:46.083101+00:00",
+    "sha256": "bb2afcc1e1d855491fb2baa18e7c2f40416497fc0d5e4f631e6e15506a18537d",
+    "capture_url": "https://delvingbitcoin.org/posts/9927.json"
+  },
+  {
+    "local_path": "sources/combined-curves-3493/post.md",
+    "source_url": "https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/1",
+    "method": "Original post Markdown from public post JSON",
+    "scope": "Verbatim source text and formulas, including arithmetic/notation inconsistencies; corrections belong in the separate reading note.",
+    "retrieved_utc": "2026-12-10T17:07:46.083101+00:00",
+    "sha256": "77f7da43bdfe0f0652248b1eb61e3e0c641d92b21e220b23f919d402a8630051",
+    "post_version": 1
+  },
+  {
+    "local_path": "sources/combined-curves-3493/inspiration/README.md",
+    "source_url": "https://github.com/ethereum/lean-sphincs/blob/1758c48e152ca22317b8e680242301505db44a19/README.md",
+    "method": "Original pinned Git blob through authenticated API",
+    "scope": "User-suggested inspiration documentation/licenses and build metadata only; no full formal proof capture or upstream build.",
+    "retrieved_utc": "2026-12-10T17:07:46.083101+00:00",
+    "sha256": "b8496f73c1e29b23728f4817e61a9bdf22a07e615690440485664633b80c2a32",
+    "revision": "1758c48e152ca22317b8e680242301505db44a19",
+    "blob_sha": "581371c253dd608aa8be4b77791e298606ed0633"
+  },
+  {
+    "local_path": "sources/combined-curves-3493/inspiration/LICENSE-APACHE",
+    "source_url": "https://github.com/ethereum/lean-sphincs/blob/1758c48e152ca22317b8e680242301505db44a19/LICENSE-APACHE",
+    "method": "Original pinned Git blob through authenticated API",
+    "scope": "User-suggested inspiration documentation/licenses and build metadata only; no full formal proof capture or upstream build.",
+    "retrieved_utc": "2026-12-10T17:07:46.083101+00:00",
+    "sha256": "965debf943481e06b6b4a2949a18f2f8847062405f667415f762115911412c59",
+    "revision": "1758c48e152ca22317b8e680242301505db44a19",
+    "blob_sha": "b6c8304cca03c6af11e9368c857e9dcf776023d7"
+  },
+  {
+    "local_path": "sources/combined-curves-3493/inspiration/LICENSE-MIT",
+    "source_url": "https://github.com/ethereum/lean-sphincs/blob/1758c48e152ca22317b8e680242301505db44a19/LICENSE-MIT",
+    "method": "Original pinned Git blob through authenticated API",
+    "scope": "User-suggested inspiration documentation/licenses and build metadata only; no full formal proof capture or upstream build.",
+    "retrieved_utc": "2026-12-10T17:07:46.083101+00:00",
+    "sha256": "26e0d1929275b46d985c28ec5b4885f4e6fc207d0ad9277773d58c4c13df3bba",
+    "revision": "1758c48e152ca22317b8e680242301505db44a19",
+    "blob_sha": "9d6dd3b420fda1f7de7a72a0cd139a07801ea0ef"
+  },
+  {
+    "local_path": "sources/combined-curves-3493/inspiration/formal/README.md",
+    "source_url": "https://github.com/ethereum/lean-sphincs/blob/1758c48e152ca22317b8e680242301505db44a19/formal/README.md",
+    "method": "Original pinned Git blob through authenticated API",
+    "scope": "User-suggested inspiration documentation/licenses and build metadata only; no full formal proof capture or upstream build.",
+    "retrieved_utc": "2026-12-10T17:07:46.083101+00:00",
+    "sha256": "718cc95a6dbf10200212075eab7dc42c57ca0b206b805078f1da209c949629a2",
+    "revision": "1758c48e152ca22317b8e680242301505db44a19",
+    "blob_sha": "df121bdb394a67e28acf65177484c6964fb04b94"
+  },
+  {
+    "local_path": "sources/combined-curves-3493/inspiration/formal/lakefile.toml",
+    "source_url": "https://github.com/ethereum/lean-sphincs/blob/1758c48e152ca22317b8e680242301505db44a19/formal/lakefile.toml",
+    "method": "Original pinned Git blob through authenticated API",
+    "scope": "User-suggested inspiration documentation/licenses and build metadata only; no full formal proof capture or upstream build.",
+    "retrieved_utc": "2026-12-10T17:07:46.083101+00:00",
+    "sha256": "5290e5380d28c875095d09abaf3378ed8efc858fbb94d32662a8609cbb419f84",
+    "revision": "1758c48e152ca22317b8e680242301505db44a19",
+    "blob_sha": "20069f35b146b475f39574d6dac3ca44be0cab46"
+  },
+  {
+    "local_path": "sources/combined-curves-3493/inspiration/formal/lean-toolchain",
+    "source_url": "https://github.com/ethereum/lean-sphincs/blob/1758c48e152ca22317b8e680242301505db44a19/formal/lean-toolchain",
+    "method": "Original pinned Git blob through authenticated API",
+    "scope": "User-suggested inspiration documentation/licenses and build metadata only; no full formal proof capture or upstream build.",
+    "retrieved_utc": "2026-12-10T17:07:46.083101+00:00",
+    "sha256": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "revision": "1758c48e152ca22317b8e680242301505db44a19",
+    "blob_sha": "00f848359b1cdaf7c12cd6b7acc5b4364752e154"
+  },
+  {
+    "local_path": "sources/combined-curves-3493/inspiration-repository.json",
+    "source_url": "https://github.com/ethereum/lean-sphincs",
+    "method": "Authenticated GitHub metadata response",
+    "scope": "Repository and resolved head metadata at retrieval; not independent validation of advertised security claims.",
+    "retrieved_utc": "2026-12-10T17:07:46.083101+00:00",
+    "sha256": "58bff84c8af72760f8efb54202caccc5b6c0a66305d4f43290186b94c0a68fe5",
+    "revision": "1758c48e152ca22317b8e680242301505db44a19"
+  },
+  {
+    "local_path": "sources/combined-curves-3493/inspiration-head.json",
+    "source_url": "https://github.com/ethereum/lean-sphincs",
+    "method": "Authenticated GitHub metadata response",
+    "scope": "Repository and resolved head metadata at retrieval; not independent validation of advertised security claims.",
+    "retrieved_utc": "2026-12-10T17:07:46.083101+00:00",
+    "sha256": "1fa686e1ed1615d939dfc7a8738484c2ea9abc0ddf10e6b5a32e794d0b681511",
+    "revision": "1758c48e152ca22317b8e680242301505db44a19"
+  }
+]

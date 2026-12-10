@@ -1,0 +1,42 @@
+# Lean / Lake build outputs and downloaded dependencies (lake-manifest.json IS versioned)
+.lake/
+/build/
+*.olean
+*.ilean
+*.trace
+
+# Local agent/launcher state
+/.lane/
+/.claude/settings.local.json
+/.codex/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs and scratch output (record commands/results in RESULTS.md instead)
+*.log
+/out/
+/tmp/
+
+# Secrets and key material: never in this repository
+.env
+.env.*
+*.pem
+*.key
+*.wallet
+wallet.dat
+*.cookie
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+/.claude/codex-session-id

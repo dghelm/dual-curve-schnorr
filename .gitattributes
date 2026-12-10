@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+# Verbatim captures: keep exact bytes so SHA-256 in sources/MANIFEST.md stays valid.
+/sources/** -text -diff linguist-vendored
+
+*.lean linguist-language=Lean
