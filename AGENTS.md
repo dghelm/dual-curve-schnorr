@@ -6,12 +6,12 @@ The current maintainer workflow is in [docs/maintainers.md](docs/maintainers.md)
 
 ## Self-contained repository
 
-Keep the repository self-contained. Do not link to, import or depend on files outside it. Copy needed material into `sources/` verbatim, only under terms permitting redistribution, and record it in [sources/MANIFEST.md](sources/MANIFEST.md) with the original URL, retrieval date, revision and SHA-256. Otherwise, link to the original public URL. Do not commit absolute local paths. Files under `sources/` retain their own terms and are kept byte-exact (`.gitattributes` disables line-ending conversion there).
+Keep the repository self-contained. Do not link to, import or depend on files outside it. Local copies of external material go in the git-ignored `sources/` folder and stay untracked. Cite public URLs, listed in [docs/sources.md](docs/sources.md), in tracked documentation. There is no source MANIFEST or SHA-256 requirement. Do not commit absolute local paths.
 
 ## Research standards
 
 - Prefer primary sources. Distinguish implemented behavior, source/author claims, independent reproduction and inference.
-- Keep supplied sources verbatim. Corrections and normalizations go in SPEC.md, labelled.
+- Distinguish source claims from corrections and normalizations; record the latter in SPEC.md, labelled.
 - A signer/verifier round trip is an interoperability check, not a security result. Meaningful evidence includes an independent implementation, known answers and expected rejections.
 - Runtime tests and kernel-checked theorems are different evidence. Report them separately.
 - If a result disagrees with a published claim, keep the exact versions and inputs needed to reproduce both outcomes.

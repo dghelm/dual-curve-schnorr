@@ -73,7 +73,7 @@ not validate that package.
 | [security/](security/REPORT.md) | Separate package for ongoing security-proof research |
 | [RESULTS.md](RESULTS.md), [ASSUMPTIONS.md](ASSUMPTIONS.md) | Evidence, hypotheses and limits |
 | [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) | Canonical contribution process and coding-agent rules |
-| [sources/MANIFEST.md](sources/MANIFEST.md) | Captured-source provenance and hashes |
+| [docs/sources.md](docs/sources.md) | Public source URLs, standards and upstream test data |
 
 ## Credit
 
@@ -94,10 +94,13 @@ Only its layout is borrowed; none of its code, proofs or security claims are.
 ## License and citation
 
 This project's own code and documentation use the [MIT license](LICENSE).
-Files under `sources/` are third-party or inherited source material under their
-own terms; they are not relicensed by the project license. The
-[publication audit](docs/publication-audit.md) records terms, recommendations
-and unresolved retention decisions.
+Third-party documents are linked in [docs/sources.md](docs/sources.md);
+local copies stay in the git-ignored source folder. The BIP340 CSV under
+`reference/data/` is retained as a test fixture under its
+[upstream terms](https://github.com/bitcoin/bips/blob/c1adae92e056679a24d0849d46a9909e5f3cbf93/bip-0340/LICENSE),
+not relicensed by this project's license. The
+[publication audit](docs/publication-audit.md) records the source-handling and
+publication decisions.
 
 To cite this evolving artifact, include the revision you used:
 

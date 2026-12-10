@@ -8,9 +8,22 @@ proof, data and build rules in [AGENTS.md](../AGENTS.md) continue to apply.
 this page records the temporary authorization and coordination rules for the
 existing research work.
 
+## Source handling
+
+The user decision of 2026-12-10 supersedes the earlier verbatim-copy,
+MANIFEST and SHA-256 source requirements. Local copies of external material go
+in the git-ignored `sources/` folder and stay untracked. Cite public URLs,
+listed in [sources.md](sources.md), in tracked documentation. The BIP340 CSV is
+the explicit test-fixture exception, kept under `reference/data/`.
+
+The [publication audit](publication-audit.md) records the decision to publish
+as is with Git history unchanged. It does not require source-retention approval,
+new source hashes or a manifest before publication.
+
 ## Publication boundary
 
-The repository is private research. Do not publish it, create a public remote,
+Until the parent carries out publication, the repository remains private research.
+Do not publish it, create a public remote,
 push, open PRs, post, contact the source author or quote provisional findings
 externally without explicit user authorization. Publication preparation is not
 authorization to change visibility or contact anyone.
@@ -58,8 +71,9 @@ anyone. User authorizations take precedence over these coordination defaults.
 
 ## After publication
 
-Publication remains a user decision; the workflow was recorded on 2026-12-10.
-After the repository is made public, nobody pushes to `main` directly:
+The user decided on 2026-12-10 to publish the repository as is. The parent
+handles publication; this does not authorize lane agents to change settings or
+visibility. After the repository is made public, nobody pushes to `main` directly:
 
 - Every change goes through a pull request from a topic branch. Each PR is
   reviewed automatically, and review findings are addressed before merge.
@@ -69,5 +83,5 @@ After the repository is made public, nobody pushes to `main` directly:
   PR should normally stay within one lane's files.
 - The parent session merges after review. Agents open PRs but do not merge them.
 - PR descriptions state the proof and test status of what they change and
-  disclose AI assistance. Files under `sources/` stay byte-exact; `.gitattributes`
-  disables line-ending conversion there.
+  disclose AI assistance. Source handling follows the local-copy/public-link
+  policy above.
