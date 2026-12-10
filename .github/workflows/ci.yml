@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  LEAN_NUM_THREADS: '8'
+
+jobs:
+  source-scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reject proof placeholders and axiom declarations
+        run: python3 -I .github/scripts/check_lean_sources.py
+      - name: Check source scanner regressions
+        run: python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
+
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Reference tests (OpenSSL cross-check runs when available)
+        run: python3 -I -m unittest discover -s reference -p 'test_*.py'
+      - name: Check vector regeneration
+        run: python3 -I reference/gen_vectors.py --check
+      - name: Check independent Lean transcription
+        run: python3 -I Proof/import_vectors.py --check
+
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-lean
+      # Mathlib's full build cache is too large to archive on a standard runner.
+      # Fetch it from Mathlib below; retain only this project's outputs here.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lake/build
+          key: core-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.sha }}
+          restore-keys: |
+            core-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-
+      - name: Fetch pinned Mathlib cache
+        run: lake exe cache get
+      - name: Build library, Checks and Tests
+        run: lake build

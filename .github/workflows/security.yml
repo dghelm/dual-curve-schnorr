@@ -1,0 +1,74 @@
+name: Security proofs
+
+on:
+  pull_request:
+    paths:
+      - 'security/**'
+      - '*.lean'
+      - 'Model/**'
+      - 'Scheme/**'
+      - 'Statements/**'
+      - 'Proof/**'
+      - 'Tests/**'
+      - 'lean-toolchain'
+      - 'lakefile.*'
+      - 'lake-manifest.json'
+      - '.github/actions/setup-lean/**'
+      - '.github/workflows/security.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'security/**'
+      - '*.lean'
+      - 'Model/**'
+      - 'Scheme/**'
+      - 'Statements/**'
+      - 'Proof/**'
+      - 'Tests/**'
+      - 'lean-toolchain'
+      - 'lakefile.*'
+      - 'lake-manifest.json'
+      - '.github/actions/setup-lean/**'
+      - '.github/workflows/security.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  LEAN_NUM_THREADS: '8'
+
+jobs:
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-lean
+      # Cache project outputs and the four extra security dependencies, with
+      # their Git metadata so Lake can validate the pinned revisions on restore.
+      # Mathlib and its ordinary dependencies use Mathlib's own cache below.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .lake/build
+            security/.lake/build
+            security/.lake/packages/VCVio
+            security/.lake/packages/QuantumFoundations
+            security/.lake/packages/PolyFun
+            security/.lake/packages/cslib
+          key: security-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'security/lean-toolchain', 'security/lakefile.toml', 'security/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            security-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'security/lean-toolchain', 'security/lakefile.toml', 'security/lake-manifest.json') }}-
+      - name: Fetch pinned security Mathlib cache
+        working-directory: security
+        run: lake exe cache get
+      - name: Build security library and axiom/statement checks
+        working-directory: security
+        run: lake build DualCurveSecurity SecurityChecks
