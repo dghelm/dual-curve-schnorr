@@ -14,7 +14,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import dcs  # noqa: E402
 
-# Machine-extracted with `pdftotext -layout` from sources/secg-sec2-v2/sec2-v2.pdf
+# Machine-extracted with `pdftotext -layout` from https://www.secg.org/sec2-v2.pdf
 # (SEC 2 v2.0 §2.4.1 and §2.6.1), whitespace removed. Kept separate from the
 # constants in dcs.py so a transcription error in either shows up here.
 SEC2 = {
@@ -224,7 +224,7 @@ class TestBip340Vectors(unittest.TestCase):
         return pk, rb + ((k + e * d) % c.n).to_bytes(32, "big")
 
     def test_vectors(self):
-        path = os.path.join(ROOT, "sources", "bip340", "test-vectors.csv")
+        path = os.path.join(ROOT, "reference", "data", "bip340-test-vectors.csv")
         with open(path, newline="") as fh:
             rows = list(csv.DictReader(fh))
         self.assertGreaterEqual(len(rows), 15)

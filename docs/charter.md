@@ -1,10 +1,10 @@
 # Charter (maintained version)
 
-The verbatim original is [sources/research-library/charter-2026-12-10.md](../sources/research-library/charter-2026-12-10.md). It was written in the private research library where this project started, and its paths refer to that library. This page restates its operative content for this repository, with working links. If the two differ, the original records the intent, and this page records how the intent maps onto this repository.
+The original charter was written in the research library where this project started. It is kept as a local, untracked copy, and its paths refer to that library. This page restates its operative content for this repository, with working links. If the two differ, the original records the intent, and this page records how the intent maps onto this repository.
 
 ## Scope
 
-An isolated Lean experiment on the shared-challenge secp256k1/P-521 Schnorr construction of [Delving Bitcoin #3493](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493) ([captured post](../sources/delving-3493/post.md)).
+An isolated Lean experiment on the shared-challenge secp256k1/P-521 Schnorr construction of [Delving Bitcoin #3493](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493) .
 
 - It is experimental formalization, not a protocol proposal or production library.
 - The source has no security proof.
@@ -54,7 +54,7 @@ Preserve the source, and label every deviation. That is now [SPEC.md](../SPEC.md
 
 ## Inspiration
 
-[ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) at `1758c48e` provides the Model/Scheme/Statements split, known-answer tests and axiom/statement checks ([captured docs](../sources/lean-sphincs/)). Its scheme, proofs and security claims do not transfer.
+[ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) at `1758c48e` provides the Model/Scheme/Statements split, known-answer tests and axiom/statement checks ([links](sources.md)). Its scheme, proofs and security claims do not transfer.
 
 ## Organization changes since the original
 

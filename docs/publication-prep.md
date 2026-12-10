@@ -1,6 +1,6 @@
 # Publication prep (charter)
 
-**Status: chartered 2026-12-10.** The repository stays private until the user decides to publish. This work makes it ready for outside readers and contributors. It is also the first use of the post-publication workflow in [AGENTS.md](../AGENTS.md): each agent works in its own `git worktree` on its own branch and opens a PR, and the parent reviews and squash-merges.
+**Status: chartered 2026-12-10. Amended the same day:** third-party sources are no longer tracked. `sources/` is a git-ignored local folder, [docs/sources.md](sources.md) lists the public links, and no hashes are kept. Git history is left as is, and the repository will be published as is. The repository stays private until the user decides to publish. This work makes it ready for outside readers and contributors. It is also the first use of the post-publication workflow in [AGENTS.md](../AGENTS.md): each agent works in its own `git worktree` on its own branch and opens a PR, and the parent reviews and squash-merges.
 
 User decisions:
 

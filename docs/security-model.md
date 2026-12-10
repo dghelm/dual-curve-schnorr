@@ -5,7 +5,7 @@ Owner: reference lane. Draft of 2026-12-10, updated for [SPEC](../SPEC.md) v0.1 
 **Nothing here establishes that the construction is secure.** It does three things:
 
 1. It fixes games, oracles, a key model and a corruption model, so any later security claim has a precise target.
-2. It sketches why the post's intuition ([source](../sources/delving-3493/post.md): the extra hash input is "an opaque tag") is plausible in the random-oracle model, and where that sketch would have to be made rigorous.
+2. It sketches why the post's intuition ([source](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/1): the extra hash input is "an opaque tag") is plausible in the random-oracle model, and where that sketch would have to be made rigorous.
 3. It assesses challenge width and the adversary's adaptive control of the broken component's contribution.
 
 ## Labels
@@ -15,6 +15,7 @@ Every claim carries one label.
 - **[proved]** A Lean statement proves it. The statement is cited by name and file. This lane has not built the Lean project. A [proved] label means the statement exists at the cited path and the Lean lane reports it as building with an axiom inventory, and it holds only once RESULTS.md records that build.
 - **[argued]** A written argument in this document or the cited literature supports it. It has no machine check. Literature cited here is not captured in this repository and was cited from memory. Check it before relying on it.
 - **[open]** Neither proved nor argued to a standard this document accepts.
+- **[expert claim]** A published statement by a named expert, quoted verbatim with a link to the post (see [sources](sources.md)). It records an opinion and carries no argument or proof here. It never upgrades another label, and nothing in this document depends on it.
 
 The reference implementation's runtime tests are evidence about one implementation on particular inputs. They are cited as illustrations and never upgrade a label.
 
@@ -171,10 +172,13 @@ The *proposed* bound in §7.2 is weaker than the generic estimate, and it is not
 
 **O-1 status (draft): unresolved.** No attack was found that uses adaptive control of the broken component's contribution. Each such choice buys one fresh uniform challenge per combiner query. Against the listed generic strategies, the 32-byte challenge contributes a success term of order `q/2^256` in either direction. **[argued]** Whether that is adequate is not decided here. Adequacy in the B_j games is **[open]** until the §7.2 reduction, with its accounting for a fixed surviving transcript, is written and checked.
 
+**Expert opinion on the thread.** In [Delving post 3](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/3), Pieter Wuille writes of the shared-`e` construction: "I am relatively sure that is fine, including the fact that a 256-bit $e$ hash suffices." **[expert claim]** It is consistent with the strategies analysed here, but it is not an argument, and O-1 stays **[open]** in this document. The written reductions are in [security-proof.md](security-proof.md) §4–§5.
+
 ## 9. O-2: should `h_1`/`h_2` or `e` be wider?
 
 - **Wider `e`, for example 64 bytes.** This removes the `2^256` challenge-guessing cap for surviving P-521, and it makes the residue map for P-521 cover more of `ℤ/n_2ℤ`, which special soundness does not require. It costs 32 bytes, for a 162-byte signature. Its main value would be slack in the proposed bound (§7.2). **[argued]**
 - **Wider `h_i`.** This would remove the `q_h²/2^256` collision term from the reduction. No generic attack it would prevent is known. **[argued]**
+- The same [Delving post 3](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/3) states that a 256-bit `e` suffices. **[expert claim]** It does not change the analysis above.
 - Recommendation: keep the v0 widths for the experiment, and leave O-2 **[open]** (SPEC v0.1 §9) until §7.5 item 1 is written properly. A wider variant would be a new SPEC version, not an amendment.
 
 ## 10. O-3: reject `c_i = 0`?
@@ -207,4 +211,4 @@ These sources are not captured in this repository and were cited from memory. Th
 - G. Neven, N. P. Smart, B. Warinschi. "Hash function requirements for Schnorr signatures." *J. Mathematical Cryptology* 3(1), 2009. Short challenges and random-prefix hash properties in the generic group model.
 - Y. Seurin. "On the exact security of Schnorr-type signatures in the random oracle model." EUROCRYPT 2012.
 - G. Fuchsbauer, A. Plouviez, Y. Seurin. "Blind Schnorr signatures and signed ElGamal encryption in the algebraic group model." EUROCRYPT 2020.
-- BIP340, Schnorr signatures for secp256k1: https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki. Tagged hashes and key prefixing. Its test vectors are captured in `sources/bip340/`.
+- BIP340, Schnorr signatures for secp256k1: https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki. Tagged hashes and key prefixing. Its test vectors are kept as a fixture in `reference/data/bip340-test-vectors.csv` (see [sources](sources.md)).

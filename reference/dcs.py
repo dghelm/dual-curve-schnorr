@@ -40,7 +40,7 @@ class SigningError(ValueError):
 
 # --------------------------------------------------------------------------
 # Hashes (SPEC §4.1). SHA-256 itself comes from hashlib; the tests check it
-# against FIPS 180-4 example values captured under sources/.
+# against FIPS 180-4 example values (https://csrc.nist.gov/pubs/fips/180-4/upd1/final).
 
 def sha256(data: bytes) -> bytes:
     return hashlib.sha256(data).digest()
@@ -182,7 +182,7 @@ class ShortWeierstrassCurve:
 
 
 # Parameters: SEC 2 v2.0 §2.4.1 (secp256k1) and §2.6.1 (secp521r1), captured
-# in sources/secg-sec2-v2/. Written here in derived form; tests compare them
+# (https://www.secg.org/sec2-v2.pdf). Written here in derived form; tests compare them
 # with a separate transcription of the published hex.
 SECP256K1 = ShortWeierstrassCurve(
     "secp256k1",

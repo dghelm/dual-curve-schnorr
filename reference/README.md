@@ -34,11 +34,11 @@ Last run: 2026-12-10, Python 3.14.8 and OpenSSL 3.6.5. All 48 tests passed and n
 
 ## Evidence sources
 
-Each published value is transcribed into a test separately from the constant in `dcs.py`, so an error in either one fails a test. The captured files and their hashes are listed in [sources/MANIFEST.md](../sources/MANIFEST.md).
+Each published value is transcribed into a test separately from the constant in `dcs.py`, so an error in either one fails a test. Public links for every source are in [docs/sources.md](../docs/sources.md).
 
-- Curve parameters: [SEC 2 v2.0](https://www.secg.org/sec2-v2.pdf) §2.4.1 and §2.6.1, captured in `sources/secg-sec2-v2/`. The test strings were machine-extracted with `pdftotext -layout`. The SEC 2 hex for P-521 `n` matches SPEC §2's `n_2`, and `test_spec_orders_match` reads SPEC.md to check it.
-- SHA-256: NIST example values (`SHA256.pdf` and `SHA2_Additional.pdf`), captured in `sources/nist-sha256-examples/`, plus the one-million-`a` FIPS example.
-- secp256k1 arithmetic and the BIP340 tagged-hash construction: every row of the [BIP340 test vectors](https://github.com/bitcoin/bips/blob/c1adae92e056679a24d0849d46a9909e5f3cbf93/bip-0340/test-vectors.csv), captured in `sources/bip340/`.
+- Curve parameters: [SEC 2 v2.0](https://www.secg.org/sec2-v2.pdf) §2.4.1 and §2.6.1. The test strings were machine-extracted with `pdftotext -layout`. The SEC 2 hex for P-521 `n` matches SPEC §2's `n_2`, and `test_spec_orders_match` reads SPEC.md to check it.
+- SHA-256: NIST example values ([SHA256.pdf](https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Standards-and-Guidelines/documents/examples/SHA256.pdf) and [SHA2_Additional.pdf](https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Standards-and-Guidelines/documents/examples/SHA2_Additional.pdf)), plus the one-million-`a` FIPS example.
+- secp256k1 arithmetic and the BIP340 tagged-hash construction: every row of the [BIP340 test vectors](https://github.com/bitcoin/bips/blob/c1adae92e056679a24d0849d46a9909e5f3cbf93/bip-0340/test-vectors.csv). The CSV is kept as a test fixture in [`data/bip340-test-vectors.csv`](data/bip340-test-vectors.csv). BIP340's code and data are licensed `BSD-2-Clause OR MIT OR CC0-1.0` (its `License-Code` header).
 - P-521 has no comparable published Schnorr vectors. It is checked by its published parameters, the order and cofactor checks, and OpenSSL's compressed public keys for the fixture scalars and `n−1`, `n−2`.
 
 During development, a hand-typed P-521 order was 513 bits long. It produced a self-consistent but wrong curve, and it was caught only when the `n−1` boundary fixture failed. The `n·G = O` check had passed vacuously, because `mul` reduces its scalar mod `n`. That check now uses unreduced double-and-add (`mul_unreduced`), and a bit-length test was added.

@@ -8,7 +8,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dcs  # noqa: E402
 
-# Transcribed from sources/nist-sha256-examples/SHA256.pdf (one- and two-block
+# Transcribed from https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Standards-and-Guidelines/documents/examples/SHA256.pdf (one- and two-block
 # examples) and SHA2_Additional.pdf (SHA-256 test data #1-#10).
 NIST = [
     (b"abc", "BA7816BF 8F01CFEA 414140DE 5DAE2223 B00361A3 96177A9C B410FF61 F20015AD"),

@@ -40,3 +40,6 @@ wallet.dat
 *~
 .DS_Store
 /.claude/codex-session-id
+
+# Local copies of third-party sources (not redistributed; see docs/sources.md)
+/sources/

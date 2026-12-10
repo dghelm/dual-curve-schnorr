@@ -1,7 +1,7 @@
 # Lean lane implementation report
 
 Scope: charter milestones 2–5, reviewed against [SPEC v0.1](../SPEC.md) and the
-[captured source](../sources/delving-3493/post.md). Source review preceded byte
+[source post](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/1). Source review preceded byte
 implementation: [SpecReview.md](SpecReview.md). No real elliptic-curve arithmetic
 is implemented in Lean. Nothing here establishes robust unforgeability, concrete
 bit security, production nonce generation, constant-time behavior or quantum security.
@@ -162,3 +162,28 @@ work was started. The §5 partner-eligibility wording discrepancy is reported in
 The reference tests were also rerun after finalization:
 `python3 -I -m unittest discover -s reference -p 'test_*.py'` passed all 35 tests,
 none skipped (4.897 seconds).
+
+## Public-source-link update
+
+Following the parent decision, this report and `Proof/SpecReview.md` link to the
+public source post, pinned upstream documentation, or [docs/sources.md](../docs/sources.md),
+rather than the ignored local source folder. No source redistribution or manifest
+requirement is assumed by these links.
+
+After the parent confirmed the Reference lane's provenance-only vector
+regeneration was complete, both requested commands passed:
+
+```sh
+python3 -I Proof/import_vectors.py --check
+LEAN_NUM_THREADS=8 lake build
+```
+
+The transcription already matched, so `Tests/Vectors.lean` required no
+regeneration. The root-project build completed successfully (6408 targets,
+including cached dependency replay); the axiom whitelist still covers 341 DCS
+declarations. No executable definition, theorem, proof, fixture value, commit or
+Git history was changed by this update.
+
+The reference tests also passed after the BIP340 fixture move:
+`python3 -I -m unittest discover -s reference -p 'test_*.py'` ran 48 tests,
+none skipped (6.949 seconds).

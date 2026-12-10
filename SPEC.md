@@ -1,6 +1,6 @@
 # SPEC: shared-challenge dual-curve Schnorr, candidate v0.1
 
-**Status: candidate v0.1, 2026-12-10.** The parent drafted v0. The Lean lane reviewed it ([Proof/SpecReview.md](Proof/SpecReview.md)), the reference lane proposed changes (LANES.md), and the parent adopted the changes listed in §10. Both implementations follow v0.1. This document defines one candidate instantiation of the construction in [Delving Bitcoin #3493](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493) (version 1, [captured](sources/delving-3493/post.md)). It is not byte-for-byte faithful to the post. The post supplies no encoding, so no such fidelity is possible. The post has no security proof, and this specification does not supply one.
+**Status: candidate v0.1, 2026-12-10.** The parent drafted v0. The Lean lane reviewed it ([Proof/SpecReview.md](Proof/SpecReview.md)), the reference lane proposed changes (LANES.md), and the parent adopted the changes listed in §10. Both implementations follow v0.1. This document defines one candidate instantiation of the construction in [Delving Bitcoin #3493](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493) (version 1, [post 1](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/1)). It is not byte-for-byte faithful to the post. The post supplies no encoding, so no such fidelity is possible. The post has no security proof, and this specification does not supply one.
 
 Every choice is tagged:
 
@@ -26,10 +26,10 @@ Source subscripts `2` and `5` are written here as `1` (secp256k1 role) and `2` (
 
 ### Later discussion in the thread
 
-Captured 2026-12-10T18:59Z ([sources/MANIFEST.md](sources/MANIFEST.md)). None of it changes this specification.
+As of 2026-12-10T18:59Z (links in [docs/sources.md](docs/sources.md)). None of it changes this specification.
 
-- [Post 3](sources/delving-3493/post-9961.md) (Pieter Wuille, `sipa`) says he is "relatively sure" the shared-`e` construction is fine, "including the fact that a 256-bit `e` hash suffices". It is being considered for a proposed P-521-based signature scheme. The costs he names are a higher per-byte validation cost and the loss of batch validation. This is an **expert claim, not a proof**. It bears on O-1 and O-2.
-- [Post 2](sources/delving-3493/post-9954.md) (author, edited) proposes using a SHRINCS signature in place of the P-521 challenge. The author then retracts it: if SHRINCS breaks, its output may be preimageable, which breaks the P-521 component. Post 3 identifies that idea as a reinvention of [Bird-of-Prey 2](https://delvingbitcoin.org/t/bird-of-prey-2-non-malleable-schnorr-pq-signatures/2514), and [post 4](sources/delving-3493/post-9962.md) agrees, calling its commitment assumption "really strong". That construction is **out of scope** here. In this scheme, each component's contribution to `e` is a hash of that component's transcript. It is not the other scheme's signature output.
+- [Post 3](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/3) (Pieter Wuille, `sipa`) says he is "relatively sure" the shared-`e` construction is fine, "including the fact that a 256-bit `e` hash suffices". It is being considered for a proposed P-521-based signature scheme. The costs he names are a higher per-byte validation cost and the loss of batch validation. This is an **expert claim, not a proof**. It bears on O-1 and O-2.
+- [Post 2](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/2) (author, edited) proposes using a SHRINCS signature in place of the P-521 challenge. The author then retracts it: if SHRINCS breaks, its output may be preimageable, which breaks the P-521 component. Post 3 identifies that idea as a reinvention of [Bird-of-Prey 2](https://delvingbitcoin.org/t/bird-of-prey-2-non-malleable-schnorr-pq-signatures/2514), and [post 4](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/4) agrees, calling its commitment assumption "really strong". That construction is **out of scope** here. In this scheme, each component's contribution to `e` is a hash of that component's transcript. It is not the other scheme's signature output.
 
 ## 2. Groups and scalars
 

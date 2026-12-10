@@ -1,7 +1,9 @@
 # Lean lane skeptical SPEC v0 review (2026-12-10)
 
 Read repository AGENTS, complete charter/addendum, LANES, SPEC v0, README,
-[captured post v1](../sources/delving-3493/post.md) and captured lean-sphincs formal README (see [manifest](../sources/MANIFEST.md)).
+[source post v1](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/1)
+and the pinned [lean-sphincs formal README](https://github.com/ethereum/lean-sphincs/blob/1758c48e152ca22317b8e680242301505db44a19/formal/README.md)
+(see the [public source index](../docs/sources.md)).
 No upstream scripts or builds were executed. No source text was changed.
 
 The 196/162/130 arithmetic, nonce typo, source hash-order inconsistency,

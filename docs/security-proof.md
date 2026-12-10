@@ -13,6 +13,7 @@ Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-10, against [SPEC
 - **[proved]** A kernel-checked Lean statement proves it. The statement is cited by name. Lean statements whose build is not yet recorded in RESULTS.md are marked *pending*.
 - **[argued]** A written argument in this file supports it. No machine has checked that argument. Literature is cited from memory and is not captured in this repository.
 - **[open]** Neither of the above.
+- **[expert claim]** A published statement by a named expert, quoted verbatim with a link to the post (see [sources](sources.md)). It records an opinion and carries no argument or proof here. It never upgrades another label, and nothing in this document depends on it.
 
 **Nothing in this file is [proved] beyond the cited core Lean lemmas.** Every theorem in §4–§5 is **[argued]** until the Proof lane mechanizes it. Runtime experiments (§7) are measurements on specific inputs. They are never proofs.
 
@@ -97,32 +98,33 @@ DL_i(S):                                   DL_i^{DL-O_j}(S):
 
 ## 3. A residue-aware forking lemma
 
-Let `q ≥ 1`, and let `𝒜` be a randomized algorithm on input `(y, ρ_1, …, ρ_q)` with each `ρ_t ∈ {0,1}^256`. It returns `(J, out)` with `J ∈ {0, …, q}`. Define `acc = Pr[J ≥ 1]`, over `y` from some instance distribution, uniform `ρ`, and `𝒜`'s coins `ω`.
+**Replay schedule (agreed with the Proof lane, 2026-12-10).** This document uses the *contextual fork* of VCVio's `OracleComp.contextFork` (pinned at `f1e63c78`). Earlier drafts kept a whole auxiliary tape `ω` fixed and resampled only the `H_c` suffix. Both schedules support the bound below, but only the contextual fork is mechanized, so it is the one used here.
 
-The forking algorithm `Fork_𝒜(y)`:
-1. Sample `ω` and `ρ_1..ρ_q`, and run `(J, out) ← 𝒜(y, ρ; ω)`. If `J = 0`, fail.
-2. Sample fresh `ρ'_J, …, ρ'_q`, and run `(J', out') ← 𝒜(y, ρ_1..ρ_{J−1}, ρ'_J..ρ'_q; ω)`.
-3. Succeed iff `J' = J` and `φ(ρ_J) ≠ φ(ρ'_J)`.
+**Setting.** `𝒜(y)` is a randomized oracle computation. One dedicated primitive, *focus*, returns a uniform value in `{0,1}^256`. Every other source of randomness (the adversary's coins, other oracle misses, signing coins) is a separate primitive. `𝒜` returns an output from which a selector reads `J ∈ {0, 1, …, q_F}`: `J ≥ 1` names the `J`-th focus occurrence, and `J = 0` means failure. Define `acc = Pr[J ≥ 1]`.
+
+**Contextual fork** `Fork_𝒜(y)`:
+1. Run `𝒜(y)`, giving `J`. If `J = 0`, fail.
+2. Keep the **entire execution prefix** strictly before the `J`-th focus occurrence. That includes every answer of every primitive so far, the tables, and the adversary's state.
+3. From that point, run a second completion. It **freshly samples** the focused answer `ρ'_J` and **all later randomness** of every primitive. Call its selector output `J'`.
+4. Succeed iff `J' = J` and `φ(ρ_J) ≠ φ(ρ'_J)`.
 
 **Lemma F.** For any `φ : {0,1}^256 → F` with maximum fiber `μ`,
-`frk := Pr[Fork succeeds] ≥ acc · (acc/q − μ/M)`. **[argued]**
+`frk := Pr[Fork succeeds] ≥ acc · (acc/q_F − μ/M)`. **[argued]**
 
 *Proof.*
-- Bellare and Neven (CCS 2006, general forking lemma) show `Pr[J' = J ≥ 1] ≥ acc²/q`. Their argument splits `acc` over the `q` indices and applies Jensen's inequality to the replay at a common prefix. That part does not depend on the distinctness test.
-- Then `frk ≥ Pr[J' = J ≥ 1] − Pr[J ≥ 1 ∧ φ(ρ'_J) = φ(ρ_J)]`.
-- For each `t`, the value `ρ'_t` is sampled after the first run and independently of it, so `Pr[J = t ∧ φ(ρ'_t) = φ(ρ_t)] = E[1{J = t} · Pr[φ(ρ'_t) = φ(ρ_t) | first run]] ≤ Pr[J = t] · μ/M`.
-- Summing over `t` gives `Pr[J ≥ 1 ∧ φ(ρ'_J) = φ(ρ_J)] ≤ acc·μ/M`. ∎
+- **Replay step.** Fix `t`, and let `s` be the prefix up to the `t`-th focus occurrence, distributed as in an unconditioned first run (not conditioned on `J = t`). On executions with fewer than `t` focus occurrences, set `p_t(s) := 0`; they contribute nothing to either side. Conditional on `s`, the first-run continuation and the second completion are independent and identically distributed. So `Pr[J = J' = t | s] = p_t(s)²`, where `p_t(s) = Pr[J = t | s]`. By Jensen's inequality and then Cauchy–Schwarz over `t`, `Pr[J = J' ≥ 1] = Σ_t E[p_t(s)²] ≥ Σ_t Pr[J = t]² ≥ acc²/q_F`. VCVio's `le_prEvent_isSome_contextFork` proves the version that also subtracts equal focused answers: `acc·(acc/q_F − 1/M)`. Its selector has `qb + 1` slots, so for that statement `q_F = qb + 1`.
+- **Residue step.** `frk ≥ Pr[J = J' ≥ 1] − Pr[J ≥ 1 ∧ φ(ρ'_J) = φ(ρ_J)]`. For each `t`, the focused answer `ρ'_t` is uniform and independent of the first run. VCVio's `Cursor.prEvent_answer_completeOccurrence` is the candidate interface for that fact. So `Pr[J = t ∧ φ(ρ'_t) = φ(ρ_t)] ≤ Pr[J = t]·μ/M`. Summing over `t` gives at most `acc·μ/M`. ∎
 
-For `φ = id` this is Bellare–Neven's bound `acc(acc/q − 1/M)`. The fiber term is a joint probability, subtracted before any conditioning on fork success. This is what modeling decision 2 requires. Splitting it into `1/M` (equal raw values) plus `(μ − 1)/M` (distinct raw values with the same residue) gives the same total.
+The fiber term is a joint probability, subtracted before any conditioning on fork success, as modeling decision 2 requires. For `φ = id` this is the VCVio bound.
 
-**Proof-lane note.** VCVio's `SpeciallySound` takes distinct raw challenges as its premise, so it cannot be used for `i = 1`. Lemma F needs the replay lemma's lower bound on `Pr[J' = J ≥ 1]` plus a separate fiber bound. Alternatively, a generalized fork can carry a predicate `p(ρ_J, ρ'_J)` and the bound `Pr[¬p] ≤ μ/M` for a fresh `ρ'`.
+**Proof-lane note.** One mechanization path is the VCVio bound `acc(acc/q_F − 1/M)`, which already excludes `ρ'_J = ρ_J`, minus `Pr[J ≥ 1 ∧ ρ'_J ≠ ρ_J ∧ φ(ρ'_J) = φ(ρ_J)] ≤ acc·(μ − 1)/M`. That gives the same total. VCVio's `SpeciallySound` takes distinct raw challenges as its premise, so it cannot be used for `i = 1`.
 
 ## 4. Theorem A_i: leaked companion key ⇒ DL in 𝔾_i
 
 **Theorem A_i.** **[argued]** Let `A` be an adversary in game L_j with success probability `ε`, under the query bounds of §1. Then there is a DL_i solver `S`, running `A` twice, with
 
 ```
-Adv^{DL_i}(S) ≥ acc · (acc/q_c − μ_i/M),
+Adv^{DL_i}(S) ≥ acc · (acc/q_F − μ_i/M),        q_F ≤ q_c + 1 (selector slots, §3),
 acc ≥ ε − q_S·(1/n_i + q_i/(n_i − 1) + q_c/M) − q_i²/(2M) − q_i·q_c/M − 1/M.
 ```
 
@@ -132,12 +134,12 @@ No hardness assumption on `𝔾_j` is used. The theorem needs `𝔾_j`'s algebra
 
 ### 4.1 The algorithm 𝒜 to be forked
 
-`𝒜(Y, ρ_1..ρ_{q_c}; ω)` sets `P_i := Y`, samples `x_j ← F_j^×` and sets `P_j = x_j G_j`. It runs `A(P_1, P_2, x_j)` and answers oracles as follows.
+`𝒜(Y)` sets `P_i := Y`, samples `x_j ← F_j^×` and sets `P_j = x_j G_j`. It runs `A(P_1, P_2, x_j)` and answers oracles as follows.
 
-- **`H_1`, `H_2`.** Lazy tables, with fresh values drawn from `ω`.
-- **`H_c`.** A lazy table. At a point not yet defined, the next unused `ρ_t` is the answer, and `𝒜` records index `t` for that point. Points programmed by Sign (below) do not consume any `ρ`.
+- **`H_1`, `H_2`.** Lazy tables. A miss is answered by its own sampling primitive, not by *focus*.
+- **`H_c`.** A lazy table. A miss on a point not programmed by Sign is answered by the next **focus** occurrence `ρ_t`, and `𝒜` records the ordinal `t` for that point. Points programmed by Sign (below) use a different primitive and are not focus occurrences. Cache hits are not occurrences at all.
 - **Sign(ctx, m)** (simulated without `x_i`). Outside `𝒟`, return `⊥`.
-  1. Sample `e ← {0,1}^256` from `ω`, and set `c_i = φ_i(e)` and `c_j = φ_j(e)`.
+  1. Sample `e ← {0,1}^256` (a signing primitive, not *focus*), and set `c_i = φ_i(e)` and `c_j = φ_j(e)`.
   2. Sample `s_i ← F_i` and set `R_i = s_i G_i − c_i P_i`. If `R_i = O`, set **`bad_sim`** and stop with `J = 0`. This happens with probability `1/n_i`. Aborting instead of resampling keeps the running time worst-case bounded.
   3. Sample `k_j ← F_j^×`, set `R_j = k_j G_j` and `s_j = k_j + c_j x_j`.
   4. Evaluate `h_i = H_i(u_i(R_i, P_i, ctx, m))` and `h_j = H_j(u_j(R_j, P_j, ctx, m))` normally. Let `X = ser P_1 ‖ ser P_2 ‖ h_1 ‖ h_2`.
@@ -190,16 +192,16 @@ Hence `acc = Pr[J ≥ 1] ≥ ε − Pr[bad_sim] − Pr[Coll_i] − Pr[Late_i] �
 
 ### 4.4 Forking and extraction
 
-Apply Lemma F to `𝒜` with `q = q_c` and `φ = φ_i`. The instance distribution of `Y` is uniform on `𝔾_i \ {O}`, which is the DL_i instance distribution and also the honest key distribution.
+Apply Lemma F to `𝒜` with `φ = φ_i` and `q_F` the number of focus slots, at most `q_c` (at most `q_c + 1` with VCVio's selector type). The instance distribution of `Y` is uniform on `𝔾_i \ {O}`, which is the DL_i instance distribution and also the honest key distribution.
 
-Suppose `Fork` succeeds. Both runs share `ω`, `x_j` and `ρ_1..ρ_{J−1}`, and they are identical up to the moment `ρ_J` is consumed. That moment is the first definition of `X*`, by an adversary query (since `¬Unq`). Therefore:
+Suppose `Fork` succeeds. By the contextual fork, both runs share the whole execution prefix before the `J`-th focus occurrence: `x_j`, `A`'s choices and coins so far, every Sign answer so far, and all three tables as they stood. That occurrence is the first definition of `X*`, made by an adversary query (since `¬Unq`), and the second run asks the same query because the prefix is identical. Therefore:
 
 1. The `X*` of both runs is the same string. In particular `h_i*` is the same in both. **[argued]**
 2. In each run, `u*` was first evaluated before `X*` (fixing lemma), so it lies in the common prefix of the `H_i` table. If the two runs' `u*` differed, run 1's table would hold two inputs with output `h_i*`, which is `Coll_i` in run 1. So both runs have the same `u*`. Since `u_i` is injective, they also have the same `R'_i`, `P_i` and `(ctx*, m*)`. **[argued]**
 3. Verify accepted in both runs, and `e* = H_c(X*)` is `ρ_J` in run 1 and `ρ'_J` in run 2. So `s_i G_i = R + φ_i(ρ_J) P_i` and `s_i' G_i = R + φ_i(ρ'_J) P_i`, with the same `R = R'_i` and the same `P_i`.
 4. Fork success gives `φ_i(ρ_J) ≠ φ_i(ρ'_J)`. Then `x = (φ_i(ρ_J) − φ_i(ρ'_J))^{-1}(s_i − s_i')` satisfies `x G_i = P_i = Y`. This is `DCS.extract_secret` / `DCS.extract_response` in `Statements/Extraction.lean`: **[proved, pending]**. Its premises are exactly the `ResponseRelation` facts of step 3 and `c − d ≠ 0`.
 
-So `Adv^{DL_i}(S) ≥ frk ≥ acc(acc/q_c − μ_i/M)`. ∎ **[argued]**
+So `Adv^{DL_i}(S) ≥ frk ≥ acc(acc/q_F − μ_i/M)`. ∎ **[argued]**
 
 ### 4.5 Efficiency account (modeling decision 6)
 
@@ -212,11 +214,11 @@ So `Adv^{DL_i}(S) ≥ frk ≥ acc(acc/q_c − μ_i/M)`. ∎ **[argued]**
 
 Extraction costs one inversion in `F_i`.
 
-Across the fork:
-- **Preserved:** `ω`, including `A`'s coins, `x_j`, all Sign coins and the lazy-table value tape, and `ρ_1..ρ_{J−1}`.
-- **Resampled:** `ρ_J..ρ_{q_c}`.
+Across the fork (contextual fork, §3):
+- **Preserved:** the entire prefix before the `J`-th focus occurrence. That covers `x_j`, `A`'s state and the coins it has used, every Sign answer already given, and all three tables.
+- **Resampled:** the focused answer `ρ'_J` and every later random choice: later focus answers, later `H_1`/`H_2` misses, later Sign coins and `A`'s later coins.
 
-The proof does **not** need the second run to be a fresh, unconditioned execution. Once `J` is selected from a successful first run, the preserved tape suffix need not be uniform conditional on that selection. Lemma F needs only `J' = J`, and every bad event in run 2 is already folded into `J' = 0` by the definition of `𝒜`. The cost bound above is worst-case per run, if `A` has a worst-case time bound, so no expected-runtime argument over the second run is used. **[argued]**
+Conditional on the prefix, the second completion is a fresh continuation. The unconditional per-run bad-event bounds do not by themselves transfer to the continuation of a *selected* prefix, and the proof does not need them to: Lemma F needs only `J' = J`, and every bad event in run 2 is already folded into `J' = 0`. The cost bound above is worst-case per run, if `A` has a worst-case time bound, so no expected-runtime argument is used. VCVio's `isQueryBoundP_contextFork` gives the matching oracle-query count: a source bound `N` becomes `2N` for the fork, rejected forks included. **[argued]**
 
 ### 4.6 Comparison with security-model §7.2
 
@@ -231,11 +233,65 @@ No disagreement remains with the security-model's §7.2 as corrected in review. 
 
 ## 5. Beyond L_j
 
-- **EUF-CMA (C-0).** This follows from Theorem A_i for either `i`, since `Adv^EUF ≤ Adv^{L_j}`. **[argued]**
-- **B_i: game K_j (adversarial companion key).** Use the same `𝒜`, with two changes to its final step. Verify is run under the pair with `P_i` honest and the output `P_j*` in slot `j`. The test "`(ctx*, m*) ∉ Q`" is replaced by the K_j predicate "`P_j* ≠ P_j ∨ (ctx*, m*) ∉ Q`". A winning forgery with `P_j* ≠ P_j` has `X*` containing `ser_j P_j* ≠ ser_j P_j`. Every programmed point contains `ser_j P_j`, so `X*` is not programmed, with no appeal to `Q`. The no-programmed-forgery lemma is needed only when `P_j* = P_j`, and then the win requires `(ctx*, m*) ∉ Q`, as in A_i. The rest of §4 is unchanged: `u*` contains only `P_i`, which is honest, and the fixing and extraction steps never touch `P_j*`. **Theorem B_i has the same bound as A_i.** **[argued]** Of milestone 7's lemma on the `P_j* ≠ P_j` branch combined with fresh messages, this case split is the written part. Its quantitative loss is zero.
-- **C_i: game B_j (DL-O_j).** `𝒜` is given access to DL-O_j and forwards `A`'s queries. Nothing else changes, and `S` becomes a solver for `DL_i^{DL-O_j}`, with the same bound and a cost of one oracle call per `A` query in each run. **[argued]** Whether `DL_i^{DL-O_j}` holds for secp256k1 and P-521 is SPEC O-7: **[open]**.
-- **SUF variants.** In the no-programmed-forgery lemma, replace the `Q` contradiction with the §7.4 argument in security-model: with equal `X*`, `¬Coll_i`, `¬Coll_j` and canonical scalars, `σ* = σ`. That adds `q_j²/(2M)`. **[argued, sketch]**
-- **Tightness.** Theorem A_i is non-tight, losing a factor of about `q_c`, as the forking lemma does for Schnorr. No tight or algebraic-group-model version is attempted. **[open]**
+### 5.1 EUF-CMA (C-0)
+
+This follows from Theorem A_i for either `i`, since `Adv^EUF ≤ Adv^{L_j}` (§2). **[argued]**
+
+### 5.2 Theorem B_i: adversarial companion key (game K_j)
+
+**Theorem B_i.** **[argued]** Let `A` be an adversary in game K_j with success probability `ε`, under the query bounds of §1. The final Verify runs under the adversary's pair, so its `H_j` and `H_c` evaluations at `P_j*` count toward `q_j` and `q_c`. Then there is a DL_i solver `S`, running `A` twice, with **the same bound as Theorem A_i**:
+
+```
+Adv^{DL_i}(S) ≥ acc · (acc/q_F − μ_i/M),
+acc ≥ ε − q_S·(1/n_i + q_i/(n_i − 1) + q_c/M) − q_i²/(2M) − q_i·q_c/M − 1/M.
+```
+
+No term in `q_j` appears, and no hardness assumption on `𝔾_j` is used.
+
+**Algorithm `𝒜^K`.** This is `𝒜` of §4.1, with the oracle simulation (including Sign, which still signs under the honest pair `(P_1, P_2)`) unchanged. Only the final step differs. `A` outputs `(P_j*, ctx*, m*, σ*)`. If `P_j*` is the identity, or fails to decode in byte form, return `J = 0`. Otherwise run Verify under the pair with `P_i` in slot `i` and `P_j*` in slot `j`, and let `X* = ser_1 P'_1 ‖ ser_2 P'_2 ‖ h_1* ‖ h_2*` be the combiner input it used, where `P'_i = P_i` and `P'_j = P_j*`. Return `J = t(X*)` and `out = (R'_i, s_i*, e*)` if all of the following hold, and otherwise `J = 0`:
+- Verify accepts;
+- **the K_j predicate** `P_j* ≠ P_j ∨ (ctx*, m*) ∉ Q` holds;
+- `X*` is not a programmed point;
+- `X*` was first defined by an adversary query, not during this final Verify;
+- none of `bad_sim`, `Coll_i`, `Late_i` occurred.
+
+Every check uses only `𝒜`'s own tables, `Q` and the order of evaluations.
+
+**Simulation (as §4.2).** The Sign oracle of K_j is the Sign oracle of L_j. The adversary's later choice of `P_j*` does not change any answer, so §4.2 and its bound `Pr[bad_sim] ≤ q_S(1/n_i + q_i/(n_i − 1) + q_c/M)` apply unchanged. **[argued]**
+
+**Bad events (as §4.3).** `Coll_i`, `Late_i` and `Unq` are defined and bounded exactly as in §4.3. `Late_i` compares each new `H_i` output with the `h_i` field of every defined combiner point, whatever key fields that point carries, so combiner queries containing adversarial companion keys are already covered by the count `q_c`. **[argued]**
+
+**Lemma B (no programmed forgery in K_j).** If `A` wins K_j and `¬Coll_i`, then `X*` is not a programmed point. **[argued]**
+
+*Proof.* Every programmed point has the form `ser_1 P_1 ‖ ser_2 P_2 ‖ h_1 ‖ h_2` with the honest keys. The widths of `ser_1` and `ser_2` are fixed, so the slot-`j` field occupies the same byte range in every combiner input.
+- *Case `P_j* ≠ P_j`.* `ser_j` is injective, so the slot-`j` field of `X*` differs from that of every programmed point. Hence `X*` is not programmed. This case uses neither `Q` nor `¬Coll_i`.
+- *Case `P_j* = P_j`.* The K_j predicate then requires `(ctx*, m*) ∉ Q`. `X*` is a combiner input under the honest pair, so the no-programmed-forgery lemma of §4.3 applies verbatim. ∎
+
+**Fixing (as §4.3).** The recomputed inner input `u* = u_i(R'_i, P_i, ctx*, m*)` contains only the honest `P_i`. The fixing lemma involves only `H_i`, the `h_i` field of combiner points, and the bad events above, so it holds unchanged: under `J ≥ 1`, `u*` was first evaluated before `X*` was first defined, and it is the unique `H_i` preimage of `h_i*`. **[argued]**
+
+**Forking and extraction (as §4.4).** Apply Lemma F to `𝒜^K` with `φ = φ_i`. If the fork succeeds:
+1. Both runs share the prefix before the `J`-th focus occurrence, which is the first definition of `X*`. So `X*` is the same string in both runs. Its slot-`j` field is fixed, so **both runs output the same `P_j*`**. In particular both runs fall in the same case of Lemma B. **[argued]**
+2. Steps 2–4 of §4.4 apply verbatim. They use only `u*`, `R'_i`, `P_i` and the `i`-th response relation, and `P_j*` appears in none of them. `DCS.extract_secret` gives `x` with `x G_i = Y`. **[proved, pending]** for the extraction step, and **[argued]** for the rest.
+
+Hence `Adv^{DL_i}(S) ≥ frk ≥ acc(acc/q_F − μ_i/M)`, with `acc` bounded as stated. ∎ **[argued]**
+
+**Efficiency.** As §4.5, plus decoding `P_j*` once per run. Verify under `(P_i, P_j*)` costs the same four scalar multiplications. **[argued]**
+
+**Remarks.**
+- A forgery that reuses an honest `σ` on a queried message with `P_j* ≠ P_j` is an instance of the first case: `X*` is fresh, so the reduction forks on it like any other forgery. The attack cost in §7 R4 is the generic side of the same fact.
+- The proof uses the key-bound combiner. Under VNOKEY the first case of Lemma B fails: `X* = h_1* ‖ h_2*` can equal a programmed point if `h_j* = h_j`, which needs an `H_j` collision between inputs that differ in the key field. That is the extra `q_j²/(2M)` in §8. **[argued]**
+
+### 5.3 Theorem C_i: broken companion group (game B_j)
+
+Use `𝒜^K` with access to DL-O_j, forwarding `A`'s queries. DL-O_j is deterministic. Under the contextual fork, its answers in the prefix are preserved, and its answers in the second completion are the same function of the queries. No probability above changes, so `S` is a solver for `DL_i^{DL-O_j}` with the bound of Theorem B_i. It makes at most `2q_O` oracle calls if `A` makes `q_O`. **[argued]** Whether `DL_i^{DL-O_j}` holds for secp256k1 and P-521 is SPEC O-7: **[open]**.
+
+### 5.4 SUF variants
+
+In the no-programmed-forgery lemma, replace the `Q` contradiction with the §7.4 argument in security-model: with equal `X*`, `¬Coll_i`, `¬Coll_j` and canonical scalars, `σ* = σ`. That adds `q_j²/(2M)`. In SUF-K_j the first case of Lemma B is unchanged. **[argued, sketch]**
+
+### 5.5 Tightness
+
+Theorems A_i and B_i are non-tight, losing a factor of about `q_F`, as the forking lemma does for Schnorr. No tight or algebraic-group-model version is attempted. **[open]**
 
 ## 6. Frozen variants (Stage 7.6)
 
@@ -250,7 +306,7 @@ These definitions were frozen on 2026-12-10, before any experiment. Each variant
 | **VTRUNC(b)** | The challenge is `c = ⌊int(H_c(X)) / 2^{256−b}⌋`, sent as a 32-byte integer, with `c_i = c mod n_i`. Verify adds `ChallengeInvalid` if `c ≥ 2^b` |
 | **VZREJ** | Sign refuses, and Verify returns `ChallengeInvalid`, when `c_1 = 0` or `c_2 = 0` |
 
-**VSRC normalizations** relative to the [source post](../sources/delving-3493/post.md). Item (a) corrects an apparent typo. Items (b)–(e) are choices this variant makes where the post is silent or inconsistent. Item (f) keeps the post as written.
+**VSRC normalizations** relative to the [source post](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/1). Item (a) corrects an apparent typo. Items (b)–(e) are choices this variant makes where the post is silent or inconsistent. Item (f) keeps the post as written.
 
 - (a) Typo correction: `R_5 = k_5 G_5`, not `x_5 G_5` (SPEC §1 item 2).
 - (b) The inner field order is `(R, P, m)`. That is how the post's shared-`e` section defines `e_2` and `e_5` and writes verification. Its expanded signing line writes `(P, R, m)`.
@@ -282,7 +338,7 @@ Each mean is over 32 seeds. Under the geometric approximation of R1 and R2, whic
 - Method: fix `(s_1, s_2, c)` and set `R_i = s_i G_i − c_i P_i`. Vary the message until the truncated combiner output equals `c`.
 - Success probability after `t` **fresh** combiner definitions is `1 − (1 − 2^{−b})^t ≤ t/2^b`. Distinct messages give distinct inner inputs, but their digest pairs `(h_1, h_2)` can repeat. A repeat gives no fresh combiner input, and among `t` trials that happens with probability at most `t(t − 1)/(2M²)`. So the per-trial success probability is `2^{−b}` up to that allowance, and the expected cost is about `2^b` trials, plus two scalar multiplications per curve in total. **[argued]** The measured scaling below is consistent with this approximation.
 - **Measured:** only the truncated instances `b ∈ {4, 8, 12, 16}` (table above). The forgery is accepted by VTRUNC(b) and rejected by V0 (test `test_challenge_guess_real_curves`).
-- **Extrapolated to V0** (`b = 256`, not run): the same strategy succeeds with probability about `t/2^256` after `t` evaluations, in EUF-CMA and hence in every game of §2. Every security statement for V0 is therefore bounded by a term of order `t/2^256`, whichever curve survives. **[argued]** This is a statement about one strategy's success probability, kept symbolic per the charter. It does not settle whether the 32-byte challenge is adequate (O-1, O-2 stay [open]), and it disproves nothing about V0.
+- **Extrapolated to V0** (`b = 256`, not run): the same strategy succeeds with probability about `t/2^256` after `t` evaluations, in EUF-CMA and hence in every game of §2. Every security statement for V0 is therefore bounded by a term of order `t/2^256`, whichever curve survives. **[argued]** This is a statement about one strategy's success probability, kept symbolic per the charter. It does not settle whether the 32-byte challenge is adequate (O-1, O-2 stay [open]), and it disproves nothing about V0. For comparison, [Delving post 3](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/3) states that "a 256-bit $e$ hash suffices". **[expert claim]** Nothing here depends on it.
 - Matching side: the `q_c/M`-type terms and the fork term `μ/M` in Theorem A_i. **[argued]**
 
 **R2. Companion grinding.** VTRUNC(b), game L_1. The adversary knows `x_1` (secp256k1 broken). The message is fixed, and only the broken component's nonce `k_1` varies.
@@ -319,6 +375,8 @@ Bounds are relative to Theorem A_i in §4, with `q` the total of the relevant or
 | VNOKEY | Unchanged (keys honest) | Extra `q_j²/(2M)`: a programmed `X*` with `P_j* ≠ P_j` now requires an `H_j` collision | Same as B_i | **[argued]** |
 | VSRC, **real suite only** | Transfers with one oracle `h`, `q_h` = all definitions. Replace `q_i, q_c` by `q_h` in every term | Extra `q_h²/(2M)`, as VNOKEY | Same | The combiner and inner domains are disjoint in the real suite (below). No separation from V0 found in these games. No `ctx` binding, by definition. **[argued]** |
 | VSRC, toy suite | **[open]**. The combiner and inner roles overlap, so §4.1's replay adapter does not apply as written | — | — | Needs shared-table indexing and new simulation, bad-event and selection lemmas |
+
+**Out of scope: an other-scheme output as the challenge.** Delving post 2 ([post-9954](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/2)), retracted by its author, uses a hash of the SHRINCS signature as the P-521 challenge. Post 3 ([post-9961](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/3)) calls it a reinvention of Birds-of-Prey 2, and post 4 ([post-9962](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/4)) agrees that its assumption (an information-theoretic commitment to `e`) is strong. That is a **different construction**. In every variant above, each component's contribution to the combiner is a hash of that component's own transcript, never another scheme's output. None of the theorems or transfers here apply to it, and it is not analysed.
 
 **VSRC role domains.** Combiner inputs are exactly 64 bytes. In the real suite, inner inputs are at least 66 bytes (component 1) and at least 134 bytes (component 2). So the combiner role is disjoint from both inner roles, and programming `h` at a combiner point never fixes an inner value. The two inner roles do overlap: a component-1 input of length at least 134 can also parse as a component-2 input. The reduction never programs inner points, though. The overlap only merges the inner tables, which `Coll` and `Late` already cover with the total count `q_h`.
 
