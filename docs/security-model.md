@@ -139,6 +139,8 @@ Here `δ` collects the Sign-O programming failures, the late-query event `L`, th
 
 ### 7.5 Gaps before §7.2 could be called a proof
 
+Milestone 7 update: [security-proof.md](security-proof.md) §3–§4 gives written arguments for gaps 1 and 2: a residue-aware forking lemma, first-evaluation bad events and the fixing lemma. They stay **[open]** here until the Proof lane mechanizes them.
+
 1. The forking-lemma instantiation with three programmable oracles and adversarially chosen `P_j*` needs a precise written proof, or a mechanized one. **[open]**
 2. Step 3 assumes no inner-hash collisions between the forgery and the Sign-O transcripts. Those probabilities are bounded above, but the case analysis should be checked independently. **[open]**
 3. Multi-user and multi-key K-2 bounds. **[open]**
@@ -160,14 +162,14 @@ This is *not* equivalent to message grinding in plain Schnorr. Here the adversar
 | Challenge guessing: choose `s_i, c` and set `R_i = s_i G_i − c P_i`, then grind `H_c` until `c_i` matches | success `≈ q/n_1 ≈ q·2^−256` | success `q·2^−256`, since `c_2 = c` | [argued] |
 | Forcing a weak residue such as `c_i = 0`, which makes `Rel_i` independent of `x_i` | `e ∈ {0, n_1}`: `q·2^−255` | `e = 0`: `q·2^−256` | [argued] |
 | Any attack that needs `c_i` in a set of density `ρ` for a fixed commitment | `≈ 1/ρ` combiner queries, since each fresh output is uniform | same | [argued] for this cost; [open] whether such sets help an attacker |
-| Discrete log in `𝔾_i` (Pollard rho) | `≈ 2^128` | `≈ 2^260` | standard estimate, not checked here |
+| Discrete log in `𝔾_i` | outside this model: no concrete-cost claim is made here (AGENTS.md) | same | — |
 | Inner-digest collisions (`h_i`, 256-bit) | no attack known. Appears only as a reduction term (§7.2 step 4) | same | [argued] for "no attack known", [open] for a proof that none exists |
 
-Among the attacks listed, discrete log at about `2^128` is the cheapest with secp256k1 surviving, and the 256-bit challenge is not the limit there. With P-521 surviving, challenge guessing at about `2^256` hash evaluations sits below P-521 discrete log at about `2^260`. **[argued]** These are the costs of the listed attacks, not a claim that no better attack exists, and they are not concrete-security claims (AGENTS.md: no bit-security claims from abstract proofs). Optimal generic costs are **[open]** pending the reduction.
+For each surviving component, the challenge-guessing strategy succeeds with probability about `q/2^256` after `q` fresh combiner queries. Every bound on V0 therefore contains a term of that order, whichever curve survives. **[argued]** That is a statement about one strategy, kept symbolic. How it compares with the cost of discrete logarithms in either group is not claimed here (AGENTS.md: no bit-security claims from abstract proofs). The truncated-challenge measurements in [security-proof.md](security-proof.md) §7 (R1) cover only `b ≤ 16`; the `b = 256` case is an argued extrapolation. Optimal generic costs are **[open]** pending the reduction.
 
-The *proposed* bound in §7.2 is weaker than the generic estimate, and it is not yet a proved bound. It degrades to about `2^128` through the `q_h²/2^256` collision term and the forking loss. Whether that gap reflects a real weakness or only a proof artifact is **[open]**. No attack exploiting inner-digest collisions was found. The obvious attempts all need a second preimage of an oracle-chosen value, because Sign-O's `R_i` is fresh and random. **[argued]**
+The *proposed* bound in §7.2 is weaker than the generic estimate, and it is not yet a proved bound. It degrades through the `q_h²/2^256` collision term and the forking loss (a factor of about `q_h`). Whether that gap reflects a real weakness or only a proof artifact is **[open]**. No attack exploiting inner-digest collisions was found. The obvious attempts all need a second preimage of an oracle-chosen value, because Sign-O's `R_i` is fresh and random. **[argued]**
 
-**O-1 status (draft): unresolved.** No attack was found that uses adaptive control of the broken component's contribution. Each such choice buys one fresh uniform challenge per combiner query. Against the listed generic attacks, a 32-byte challenge costs at most a few bits when P-521 survives (about `2^256` against `2^260`). **[argued]** Adequacy in the B_j games is **[open]** until the §7.2 reduction, with its accounting for a fixed surviving transcript, is written and checked.
+**O-1 status (draft): unresolved.** No attack was found that uses adaptive control of the broken component's contribution. Each such choice buys one fresh uniform challenge per combiner query. Against the listed generic strategies, the 32-byte challenge contributes a success term of order `q/2^256` in either direction. **[argued]** Whether that is adequate is not decided here. Adequacy in the B_j games is **[open]** until the §7.2 reduction, with its accounting for a fixed surviving transcript, is written and checked.
 
 ## 9. O-2: should `h_1`/`h_2` or `e` be wider?
 

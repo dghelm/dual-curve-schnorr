@@ -24,4 +24,12 @@
 
 Milestone 7 states any of these that it uses as explicit hypotheses or experiments.
 
+**Milestone 7, Stage 7.0** (`security/`). The fixing-lemma prototype takes these as explicit predicates on a finite execution trace, not as assumptions about the scheme:
+
+- `Consistent`: repeated inner inputs give identical answers. A future implementation must prove this; it is not assumed to survive oracle programming.
+- No `InnerCollision`: distinct evaluated inputs have distinct digests.
+- No `LateFirstPreimage`: no first evaluation after a combiner query outputs that query's digest.
+
+These must later be bounded inside the fork probability argument, not after conditioning on success. The security package's axiom audit covers its VCVio dependencies: only `propext`, `Classical.choice` and `Quot.sound` occur.
+
 **Out of scope by construction:** nonce generation, constant-time behavior, concrete curve correctness, bit security, quantum security.

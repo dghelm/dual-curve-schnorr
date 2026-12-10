@@ -42,9 +42,10 @@ class Variant:
             e1 = dcs.sha256(g1.ser(R1) + g1.ser(P1) + msg)
             e2 = dcs.sha256(g2.ser(R2) + g2.ser(P2) + msg)
             return dcs.sha256(e1 + e2)
-        h1, h2, e = dcs.transcript(suite, R1, R2, P1, P2, ctx, msg)
-        if self.kind == "nokey":
+        if self.kind == "nokey":  # inner digests only; V0's keyed combiner is never evaluated
+            h1, h2 = dcs.inner_digests(suite, R1, R2, P1, P2, ctx, msg)
             return dcs.tagged_hash(suite.tagc, h1 + h2)
+        _, _, e = dcs.transcript(suite, R1, R2, P1, P2, ctx, msg)
         if self.kind == "red":
             return (int.from_bytes(e, "big") % g1.n).to_bytes(32, "big")
         if self.kind == "trunc":

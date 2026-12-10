@@ -1,6 +1,6 @@
 # Results
 
-**As of 2026-12-10, SPEC v0.1.** Milestones 2–5 of the [charter](docs/charter.md) are complete: a typed executable construction, honest correctness, codec correspondence, special soundness, and the expected-rejection checks. **Unforgeability is not proved.** That is [milestone 7](docs/milestone-7-security-proofs.md), now in progress.
+**As of 2026-12-10, SPEC v0.1.** Milestones 2–5 of the [charter](docs/charter.md) are complete: a typed executable construction, honest correctness, codec correspondence, special soundness, and the expected-rejection checks. **Unforgeability is not proved.** That is [milestone 7](docs/milestone-7-security-proofs.md). Its Stage 7.0 feasibility gate passed (GO), and its written proofs and attack analysis are drafted. See *Milestone 7 progress* below.
 
 The parent re-ran the build, the checks and the tests independently. The lane reports have the details: [Proof/Implementation.md](Proof/Implementation.md) (Lean) and [reference/README.md](reference/README.md) (Python).
 
@@ -50,6 +50,29 @@ From [docs/security-model.md](docs/security-model.md) (draft, every claim labell
 - **Hybrid claim** (unforgeable while either curve survives): **open**. A forking-reduction sketch exists [argued], with its gaps listed. It assumes discrete log in the surviving group stays hard even for an adversary that can take discrete logs in the broken group (SPEC O-7), which is unproved.
 - **O-1, the 32-byte challenge:** no attack found. With P-521 surviving, challenge guessing costs about 2^256, against discrete log at about 2^260 [argued].
 - **Comparison baseline:** two concatenated independent signatures meet the one-curve-broken game only if each signature covers both public keys [argued].
+
+## Milestone 7 progress
+
+**Stage 7.0, feasibility: GO** ([security/REPORT.md](security/REPORT.md); Codex review APPROVED).
+
+- `security/` is a separate Lake package. It pins VCVio `f1e63c78` with the same Lean and Mathlib versions; all 14 manifest entries are recorded.
+- The required VCVio targets build in about 84 s with `LEAN_NUM_THREADS=8`. `security/.lake` takes about 7.9 GB, mostly Mathlib and dependency sources.
+- The axiom audit walks 351 roots and 38,772 reachable declarations. The union is exactly `{propext, Classical.choice, Quot.sound}`, and this covers `Schnorr.signature_euf_cma` and the replay-fork modules. The 80 runtime attributes found (`extern`/`implemented_by`) are inventoried in [RUNTIME-AUDIT.md](security/RUNTIME-AUDIT.md). None is a VCVio cryptographic backend.
+- Kernel-checked deterministic fixing lemmas, over finite traces: `preimage_before`, `selected_query_fixes_input`, `shared_prefix_fixes_commitment` (`security/DualCurveSecurity/Fixing.lean`). Outside named bad events (cache inconsistency, inner collision, late first preimage), a selected combiner query fixes the surviving commitment across a shared prefix. These are **not** yet connected to VCVio oracles, SPEC encodings or game success. No probability bound is proved.
+- The parent re-ran `LEAN_NUM_THREADS=8 lake build DualCurveSecurity SecurityChecks` from `security/`: pass.
+
+**Written proofs and attacks** ([docs/security-proof.md](docs/security-proof.md); Codex review APPROVED after 4 rounds). All **[argued]**, none mechanized:
+
+- Game definitions EUF-CMA, L_j, K_j, B_j and the relativized DL experiments, for Stage 7.1.
+- A residue-aware forking lemma ("Lemma F"), which replaces VCVio's every-distinct-challenge special soundness for secp256k1.
+- A written proof of Theorem A_i (leaked companion key ⇒ DL in the surviving group), with fork term `1/M` for P-521 surviving and `2/M` for secp256k1 surviving (`M = 2^256`).
+- Frozen variants and reproducible attack reports (`reference/attacks.py`, `reference/variants.py`):
+  - challenge guessing and companion grinding cost about `2^b` for a `b`-bit challenge, measured on truncated challenges. The 2^256 cap for V0 is real, whichever curve survives;
+  - no separation was found between the source-derived variant VSRC and SPEC v0.1 in the L, K and B games (real suite);
+  - reducing the challenge to a common domain (VRED) does not help the secp256k1 direction;
+  - the zero-residue forgery is toy-only, costing about 2^255 in the real suite.
+
+The reference tests now number 48.
 
 ## Not done
 

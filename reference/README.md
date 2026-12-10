@@ -16,18 +16,21 @@ It uses only the Python standard library. SHA-256 comes from `hashlib`. The test
 | `test_curves.py` | Curve constants against SEC 2 v2.0, primality, `n·G = O` (without reducing the scalar), cofactor 1 by the Hasse bound, SEC1 round trips and rejections, all BIP340 vectors (sign and verify), and public keys cross-checked with OpenSSL |
 | `test_scheme.py` | Transcript bytes rebuilt by hand from SPEC §4.3, challenge residues, random sign/verify round trips, rejection precedence, `BadInputLength`, signing preconditions |
 | `test_vectors.py` | Vector files are fresh, follow the schema, cover every SPEC §8 category, and re-verify |
+| `variants.py` | Frozen milestone-7.6 variants (V0, VSRC, VNOKEY, VRED, VTRUNC(b), VZREJ); definitions in `docs/security-proof.md` §6 |
+| `attacks.py` | Attack experiments R1–R3 (`docs/security-proof.md` §7). `--scaling --seeds 32` prints the scaling table |
+| `test_variants.py` | Variant round trips and separations, V0 against every vector, attack forgeries (real-curve VTRUNC(8), toy zero residue), residue fiber sizes |
 
 ## Commands
 
 From the repository root:
 
 ```bash
-python3 -I -m unittest discover -s reference -p 'test_*.py'   # 35 tests, about 5 s
+python3 -I -m unittest discover -s reference -p 'test_*.py'   # 48 tests, about 7 s
 python3 -I reference/gen_vectors.py                            # regenerate vectors/
 python3 -I reference/gen_vectors.py --check                    # fail if vectors/ is stale
 ```
 
-Last run: 2026-12-10, Python 3.14.8 and OpenSSL 3.6.5. All 35 tests passed and none were skipped. No linter is installed on this machine, so the only static check was `python3 -W error -m py_compile`.
+Last run: 2026-12-10, Python 3.14.8 and OpenSSL 3.6.5. All 48 tests passed and none were skipped. No linter is installed on this machine, so the only static check was `python3 -W error -m py_compile`.
 
 ## Evidence sources
 

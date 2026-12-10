@@ -286,13 +286,18 @@ def message_block(ctx: bytes, msg: bytes) -> bytes:
     return len(ctx).to_bytes(4, "big") + ctx + len(msg).to_bytes(8, "big") + msg
 
 
+def inner_digests(suite: Suite, R1, R2, P1, P2, ctx: bytes, msg: bytes):
+    """Return (h1, h2): the two inner tagged hashes of SPEC §4.3."""
+    M = message_block(ctx, msg)
+    h1 = tagged_hash(suite.tag1, suite.g1.ser(R1) + suite.g1.ser(P1) + M)
+    h2 = tagged_hash(suite.tag2, suite.g2.ser(R2) + suite.g2.ser(P2) + M)
+    return h1, h2
+
+
 def transcript(suite: Suite, R1, R2, P1, P2, ctx: bytes, msg: bytes):
     """Return (h1, h2, e) as raw 32-byte strings."""
-    M = message_block(ctx, msg)
-    p1, p2 = suite.g1.ser(P1), suite.g2.ser(P2)
-    h1 = tagged_hash(suite.tag1, suite.g1.ser(R1) + p1 + M)
-    h2 = tagged_hash(suite.tag2, suite.g2.ser(R2) + p2 + M)
-    e = tagged_hash(suite.tagc, p1 + p2 + h1 + h2)
+    h1, h2 = inner_digests(suite, R1, R2, P1, P2, ctx, msg)
+    e = tagged_hash(suite.tagc, suite.g1.ser(P1) + suite.g2.ser(P2) + h1 + h2)
     return h1, h2, e
 
 

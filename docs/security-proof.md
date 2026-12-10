@@ -1,0 +1,340 @@
+# Written security proofs and attack analysis (milestone 7)
+
+Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-10, against [SPEC](../SPEC.md) v0.1 and the [milestone 7 charter](milestone-7-security-proofs.md). This file provides:
+
+1. The written game definitions that the Proof lane's Stage 7.1 Lean games should match (§2).
+2. A residue-aware forking lemma (§3).
+3. Written proofs of Theorem A_2 and Theorem A_1 (§4).
+4. Sketches for B_i and C_i (§5).
+5. The frozen variant definitions, attack reports and a transfer map for Stage 7.6 (§6–§8).
+
+## Labels
+
+- **[proved]** A kernel-checked Lean statement proves it. The statement is cited by name. Lean statements whose build is not yet recorded in RESULTS.md are marked *pending*.
+- **[argued]** A written argument in this file supports it. No machine has checked that argument. Literature is cited from memory and is not captured in this repository.
+- **[open]** Neither of the above.
+
+**Nothing in this file is [proved] beyond the cited core Lean lemmas.** Every theorem in §4–§5 is **[argued]** until the Proof lane mechanizes it. Runtime experiments (§7) are measurements on specific inputs. They are never proofs.
+
+## 1. Setting and notation
+
+- For `i ∈ {1, 2}`: a cyclic group `𝔾_i` of prime order `n_i`, a generator `G_i`, scalars `F_i = ℤ/n_iℤ` and `F_i^× = F_i \ {0}`. The groups are abstract. Real-curve correctness is not claimed.
+- `ser_i : 𝔾_i \ {O} → {0,1}^{w_i}` is injective with a fixed width. The **inner input** is `u_i(R, P, ctx, m) = ser_i R ‖ ser_i P ‖ M(ctx, m)`, where `M` is the SPEC §4.2 message block. `u_i` is injective in `(R, P, ctx, m)`, because the point widths are fixed and both variable fields carry length prefixes. **[argued]**
+- **Domain** `𝒟`: the `(ctx, m)` allowed by SPEC §4.2. Sign returns `⊥` outside `𝒟`, and Verify rejects there.
+- **Oracles** (H-ROM): `H_1`, `H_2` and `H_c` are independent, lazily sampled random functions into `{0,1}^256`. Write `M := 2^256`.
+- **Residue maps** `φ_i : {0,1}^256 → F_i`, with `φ_i(e) = int_be(e) mod n_i`. The **maximum fiber** is `μ_i := max_r |φ_i^{-1}(r)|`.
+  - Real suite: `μ_2 = 1`, because `n_2 > M` and `φ_2` is injective (`DCS.real_second_reduction_identity`, **[proved, pending]**). `μ_1 = 2`, because `n_1 < M < 2n_1` (`DCS.real_challenge_residue_collision` exhibits a fiber of size 2, **[proved, pending]**; the bound `μ_1 ≤ 2` is **[argued]**, by counting). `reference/test_variants.py::TestResidueFibers` checks these inequalities on the real orders.
+  - For any fixed `r`, `Pr_{e ← {0,1}^256}[φ_i(e) = r] ≤ μ_i / M`.
+- **Transcript** `T(R_1, R_2, P_1, P_2, ctx, m)`: `h_i = H_i(u_i(R_i, P_i, ctx, m))`, then `e = H_c(X)` with **combiner input** `X = ser_1 P_1 ‖ ser_2 P_2 ‖ h_1 ‖ h_2`.
+
+**Sign**`(x_1, x_2, ctx, m)`:
+
+1. If `(ctx, m) ∉ 𝒟`, return `⊥`.
+2. Sample `k_i ← F_i^×` and set `R_i = k_i G_i`.
+3. Compute `e = T(R_1, R_2, P_1, P_2, ctx, m)` and `c_i = φ_i(e)`.
+4. Set `s_i = k_i + c_i x_i` and return `σ = (s_1, s_2, e)`.
+
+**Verify**`(P_1, P_2, ctx, m, σ)` is SPEC §7 steps 1–6. In the abstract setting the keys are already decoded group elements, so step 3 becomes `P_i ≠ O`. Verify accepts iff
+- `s_i ∈ F_i` (canonical encoding),
+- `(ctx, m) ∈ 𝒟`,
+- `R'_i := s_i G_i − c_i P_i ≠ O` for both `i`, and
+- `T(R'_1, R'_2, P_1, P_2, ctx, m) = e` as bytes.
+
+**Query accounting** (modeling decision 1). Two different counts are used.
+
+- **Definitions** `q_1`, `q_2`, `q_c` bound the number of *distinct inputs* at which `H_1`, `H_2` and `H_c` are defined at the end of the experiment. That includes points defined by the adversary, by the signing oracle or its simulation (including programming), and by the final verification. All probability bounds use these counts.
+- **Evaluations** `Q_1`, `Q_2`, `Q_c ≥ q_1, q_2, q_c` count every oracle call, repeats included. Only the cost account (§4.5) uses them, because repeated queries cost table lookups without defining new points.
+- The forking index set is the set of **fresh, unprogrammed** `H_c` definitions. There are at most `q_c` of them, and each consumes one `ρ_t` (§4.1).
+- `q_S` bounds the signing queries.
+
+The Lean interface should keep these three notions separate.
+
+## 2. Game definitions (for Stage 7.1)
+
+Throughout, `i` is the surviving index and `j = 3 − i`. In each game the challenger samples `x_1 ← F_1^×` and `x_2 ← F_2^×` independently (SPEC §6, N-X), and sets `P_1 = x_1 G_1` and `P_2 = x_2 G_2`. All oracle tables start empty.
+
+```
+Initialize: Q ← ∅;  S ← ∅;  oracle tables empty.
+
+Oracle Sign(ctx, m):                       Oracle DL-O_j(Y):   (game B_j only)
+  if (ctx, m) ∉ 𝒟: return ⊥                  return the unique y ∈ F_j with y·G_j = Y
+  k_1 ← F_1^×;  k_2 ← F_2^×
+  R_1 ← k_1·G_1;  R_2 ← k_2·G_2
+  e ← T(R_1, R_2, P_1, P_2, ctx, m)           (evaluates H_1, H_2, H_c)
+  s_1 ← k_1 + φ_1(e)·x_1;  s_2 ← k_2 + φ_2(e)·x_2
+  Q ← Q ∪ {(ctx, m)};  S ← S ∪ {(ctx, m, (s_1, s_2, e))}
+  return (s_1, s_2, e)
+```
+
+| Game | Adversary input | Oracles | Output | Win condition |
+|---|---|---|---|---|
+| **EUF-CMA** | `P_1, P_2` | `H_1, H_2, H_c`, Sign | `(ctx*, m*, σ*)` | `Verify(P_1, P_2, ctx*, m*, σ*)` and `(ctx*, m*) ∉ Q` |
+| **L_j** (leaked key) | `P_1, P_2, x_j` | as EUF-CMA | `(ctx*, m*, σ*)` | as EUF-CMA |
+| **K_j** (adversarial companion) | `P_1, P_2, x_j` | as EUF-CMA | `(P_j*, ctx*, m*, σ*)`, with `P_j* ∈ 𝔾_j \ {O}` | `Verify` under the pair with `P_i` honest and `P_j*` in slot `j`, and `P_j* ≠ P_j ∨ (ctx*, m*) ∉ Q` |
+| **B_j** (broken group) | `P_1, P_2, x_j` | as K_j, plus DL-O_j | as K_j | as K_j |
+| **SUF** versions | as above | as above | as above | Replace `(ctx*, m*) ∉ Q` by `(ctx*, m*, σ*) ∉ S`. Optional (Stage 7.5) |
+
+Each game's final Verify evaluates the oracles, and those evaluations count toward `q_1`, `q_2` and `q_c`. If `P_j*` is the identity (or, in byte form, fails to decode), the adversary loses.
+
+**Discrete-log experiments.**
+
+```
+DL_i(S):                                   DL_i^{DL-O_j}(S):
+  x ← F_i^×;  Y ← x·G_i                      x ← F_i^×;  Y ← x·G_i
+  x' ← S(Y)                                  x' ← S^{DL-O_j}(Y)
+  win iff x' = x                             win iff x' = x
+```
+
+`DL-O_j` is the oracle of game B_j. The relativized experiment is the assumption `DL_i^{DL-O_j}` (SPEC O-7). If a Lean experiment samples `x ← F_i` (VCVio style) instead, the difference is `x = 0`, which has probability `1/n_i`. A solver detects it as `Y = O`, so the two experiments differ by at most `1/n_i` in advantage. **[argued]**
+
+**Relations between games.** An L_j adversary is a K_j adversary that outputs `P_j* = P_j`, and a K_j adversary is a B_j adversary that never calls DL-O_j. An EUF-CMA adversary is an L_j adversary that ignores `x_j`. So `Adv^EUF ≤ Adv^{L_j} ≤ Adv^{K_j} ≤ Adv^{B_j}` for every adversary. **[argued]** (Each is a syntactic restriction of the next.)
+
+**Notes for Stage 7.1 alignment.**
+
+1. The win condition of K_j counts any `P_j* ≠ P_j`, even on a queried message. That is deliberate (security-model §5, K-2).
+2. Keys and nonces are sampled from `F_i^×`. If the Lean games sample from `F_i`, the conditioning lemma of modeling decision 4 is needed.
+3. Verification compares **raw** `e` bytes. A Lean game that compares residues is a different game (§7, R5).
+
+## 3. A residue-aware forking lemma
+
+Let `q ≥ 1`, and let `𝒜` be a randomized algorithm on input `(y, ρ_1, …, ρ_q)` with each `ρ_t ∈ {0,1}^256`. It returns `(J, out)` with `J ∈ {0, …, q}`. Define `acc = Pr[J ≥ 1]`, over `y` from some instance distribution, uniform `ρ`, and `𝒜`'s coins `ω`.
+
+The forking algorithm `Fork_𝒜(y)`:
+1. Sample `ω` and `ρ_1..ρ_q`, and run `(J, out) ← 𝒜(y, ρ; ω)`. If `J = 0`, fail.
+2. Sample fresh `ρ'_J, …, ρ'_q`, and run `(J', out') ← 𝒜(y, ρ_1..ρ_{J−1}, ρ'_J..ρ'_q; ω)`.
+3. Succeed iff `J' = J` and `φ(ρ_J) ≠ φ(ρ'_J)`.
+
+**Lemma F.** For any `φ : {0,1}^256 → F` with maximum fiber `μ`,
+`frk := Pr[Fork succeeds] ≥ acc · (acc/q − μ/M)`. **[argued]**
+
+*Proof.*
+- Bellare and Neven (CCS 2006, general forking lemma) show `Pr[J' = J ≥ 1] ≥ acc²/q`. Their argument splits `acc` over the `q` indices and applies Jensen's inequality to the replay at a common prefix. That part does not depend on the distinctness test.
+- Then `frk ≥ Pr[J' = J ≥ 1] − Pr[J ≥ 1 ∧ φ(ρ'_J) = φ(ρ_J)]`.
+- For each `t`, the value `ρ'_t` is sampled after the first run and independently of it, so `Pr[J = t ∧ φ(ρ'_t) = φ(ρ_t)] = E[1{J = t} · Pr[φ(ρ'_t) = φ(ρ_t) | first run]] ≤ Pr[J = t] · μ/M`.
+- Summing over `t` gives `Pr[J ≥ 1 ∧ φ(ρ'_J) = φ(ρ_J)] ≤ acc·μ/M`. ∎
+
+For `φ = id` this is Bellare–Neven's bound `acc(acc/q − 1/M)`. The fiber term is a joint probability, subtracted before any conditioning on fork success. This is what modeling decision 2 requires. Splitting it into `1/M` (equal raw values) plus `(μ − 1)/M` (distinct raw values with the same residue) gives the same total.
+
+**Proof-lane note.** VCVio's `SpeciallySound` takes distinct raw challenges as its premise, so it cannot be used for `i = 1`. Lemma F needs the replay lemma's lower bound on `Pr[J' = J ≥ 1]` plus a separate fiber bound. Alternatively, a generalized fork can carry a predicate `p(ρ_J, ρ'_J)` and the bound `Pr[¬p] ≤ μ/M` for a fresh `ρ'`.
+
+## 4. Theorem A_i: leaked companion key ⇒ DL in 𝔾_i
+
+**Theorem A_i.** **[argued]** Let `A` be an adversary in game L_j with success probability `ε`, under the query bounds of §1. Then there is a DL_i solver `S`, running `A` twice, with
+
+```
+Adv^{DL_i}(S) ≥ acc · (acc/q_c − μ_i/M),
+acc ≥ ε − q_S·(1/n_i + q_i/(n_i − 1) + q_c/M) − q_i²/(2M) − q_i·q_c/M − 1/M.
+```
+
+**A_2** (P-521 survives) is the case `μ_2 = 1`. **A_1** (secp256k1 survives) is the case `μ_1 = 2`, and is the residue-aware extraction case.
+
+No hardness assumption on `𝔾_j` is used. The theorem needs `𝔾_j`'s algebra, honest independent key generation (N-X), samplers for `F_j^×`, and efficient group operations.
+
+### 4.1 The algorithm 𝒜 to be forked
+
+`𝒜(Y, ρ_1..ρ_{q_c}; ω)` sets `P_i := Y`, samples `x_j ← F_j^×` and sets `P_j = x_j G_j`. It runs `A(P_1, P_2, x_j)` and answers oracles as follows.
+
+- **`H_1`, `H_2`.** Lazy tables, with fresh values drawn from `ω`.
+- **`H_c`.** A lazy table. At a point not yet defined, the next unused `ρ_t` is the answer, and `𝒜` records index `t` for that point. Points programmed by Sign (below) do not consume any `ρ`.
+- **Sign(ctx, m)** (simulated without `x_i`). Outside `𝒟`, return `⊥`.
+  1. Sample `e ← {0,1}^256` from `ω`, and set `c_i = φ_i(e)` and `c_j = φ_j(e)`.
+  2. Sample `s_i ← F_i` and set `R_i = s_i G_i − c_i P_i`. If `R_i = O`, set **`bad_sim`** and stop with `J = 0`. This happens with probability `1/n_i`. Aborting instead of resampling keeps the running time worst-case bounded.
+  3. Sample `k_j ← F_j^×`, set `R_j = k_j G_j` and `s_j = k_j + c_j x_j`.
+  4. Evaluate `h_i = H_i(u_i(R_i, P_i, ctx, m))` and `h_j = H_j(u_j(R_j, P_j, ctx, m))` normally. Let `X = ser P_1 ‖ ser P_2 ‖ h_1 ‖ h_2`.
+  5. If the `H_i` point evaluated in step 4 was already defined before this query, or `H_c(X)` is already defined, set **`bad_sim`** and stop with `J = 0`.
+  6. Otherwise program `H_c(X) := e`, add `(ctx, m)` to `Q` and `(ctx, m, (s_1, s_2, e))` to `S`, and return `(s_1, s_2, e)`.
+- **Final step.** When `A` outputs `(ctx*, m*, σ*)`, `𝒜` runs Verify, which evaluates the oracles. Let `X*` be the combiner input that Verify used. `𝒜` returns `J = t(X*)` and `out = (R'_i, s_i*, e*)` if all of the following hold, and otherwise `J = 0`:
+  - Verify accepts;
+  - `(ctx*, m*) ∉ Q`;
+  - `X*` is not a programmed point;
+  - `X*` was first defined by an adversary query, not during this final Verify;
+  - none of the bad events of §4.3 occurred.
+
+  `𝒜` can check all of these from its tables and the order of evaluations.
+
+### 4.2 Simulation is perfect up to `bad_sim`
+
+In the real L_j game, Sign uses `k_i ← F_i^×` and `e = H_c(X)`. If `X` is fresh, `e` is uniform and independent. If `X` was already defined, `e` is the earlier value. Then `s_i = k_i + c_i x_i`.
+
+In the simulation:
+- `e` is uniform.
+- Conditional on passing step 2 (only that check), `s_i` is uniform on `F_i \ {c_i x_i}`. The excluded value is exactly the `s_i` for which `R_i = O`, and the simulator detects it without knowing `x_i`.
+- That is the same conditional distribution as `k_i + c_i x_i` for `k_i ← F_i^×`.
+- The pair `(R_i, s_i)` matches the real one, `R_i` is uniform on `𝔾_i \ {O}`, and component `j` is computed honestly.
+
+The argument has two hops. **[argued]**
+- **Identity abort, by coupling.** The real signer never aborts. Compare it with an intermediate simulator that resamples `s_i` on `R_i = O`. That simulator has exactly the real conditional distribution above, and it differs from the aborting simulator only on the abort event. That costs `1/n_i` per query.
+- **Freshness checks, identical until bad.** Between the resampling simulator and the real game, the step-5 freshness checks are the bad event. Both games behave identically until a Sign query's `H_i` point or combiner point is already defined, and that event has the same probability in both.
+
+The freshness checks restrict `s_i` further when they *pass*, so the uniformity statement above is deliberately only about step 2.
+
+Per query:
+- `R_i` is uniform over `n_i − 1` points and independent of `A`'s view, so `Pr[H_i point already defined] ≤ q_i/(n_i − 1)`.
+- If that point is fresh, `h_i` is a fresh uniform value, so `Pr[X already defined] ≤ q_c/M`.
+
+Hence `Pr[bad_sim] ≤ q_S · (1/n_i + q_i/(n_i − 1) + q_c/M)`, where the first term is the identity abort in step 2. **[argued]**
+
+### 4.3 Bad events and the fixing lemma
+
+The events below concern the surviving index `i` only. Write `u* = u_i(R'_i, P_i, ctx*, m*)` for the inner input recomputed by the final Verify.
+
+- **`Coll_i`.** Two distinct `H_i` inputs have equal outputs. `Pr[Coll_i] ≤ q_i²/(2M)`.
+- **`Late_i`.** At the first evaluation of some new `H_i` input, the output equals the `h_i` component of an `H_c` point that was already defined at that time, whether queried or programmed. Each new `H_i` input is compared with at most `q_c` earlier combiner points, so `Pr[Late_i] ≤ q_i·q_c/M`. A repeated evaluation of an input already in the table is not a first evaluation, so `A` cannot trigger `Late_i` by placing a known digest in a combiner query and repeating the inner query. This corrects the round-2 review finding on security-model §7.2.
+- **`Unq`.** Verify accepts, and `X*` was first defined during the final Verify. In that case `e* = H_c(X*)` is a fresh uniform value that must equal bytes fixed beforehand, so `Pr[Unq] ≤ 1/M`.
+
+**Lemma (no programmed forgery).** Suppose `A` wins L_j, `X*` is a programmed point, and `¬Coll_i` holds. Then `X*` equals the combiner input of a Sign answer for some `(ctx, m) ∈ Q`, so the `h_i` values are equal and `H_i(u*) = H_i(u_i(R_i, P_i, ctx, m))`. By `¬Coll_i` the two inner inputs are equal, and since `u_i` is injective, `(ctx*, m*) = (ctx, m) ∈ Q`, which contradicts the win. **[argued]**
+
+**Fixing lemma.** Suppose `J ≥ 1`, which means none of the excluded events occurred. Then the input `u*` was first evaluated *before* `X*` was first defined. Otherwise its first evaluation would produce the `h_i` component of an already-defined `X*`, which is `Late_i`. Under `¬Coll_i`, `u*` is the unique `H_i` input with output `h_i*`. **[argued]**
+
+Hence `acc = Pr[J ≥ 1] ≥ ε − Pr[bad_sim] − Pr[Coll_i] − Pr[Late_i] − Pr[Unq]`, which is the expression in the theorem. **[argued]**
+
+### 4.4 Forking and extraction
+
+Apply Lemma F to `𝒜` with `q = q_c` and `φ = φ_i`. The instance distribution of `Y` is uniform on `𝔾_i \ {O}`, which is the DL_i instance distribution and also the honest key distribution.
+
+Suppose `Fork` succeeds. Both runs share `ω`, `x_j` and `ρ_1..ρ_{J−1}`, and they are identical up to the moment `ρ_J` is consumed. That moment is the first definition of `X*`, by an adversary query (since `¬Unq`). Therefore:
+
+1. The `X*` of both runs is the same string. In particular `h_i*` is the same in both. **[argued]**
+2. In each run, `u*` was first evaluated before `X*` (fixing lemma), so it lies in the common prefix of the `H_i` table. If the two runs' `u*` differed, run 1's table would hold two inputs with output `h_i*`, which is `Coll_i` in run 1. So both runs have the same `u*`. Since `u_i` is injective, they also have the same `R'_i`, `P_i` and `(ctx*, m*)`. **[argued]**
+3. Verify accepted in both runs, and `e* = H_c(X*)` is `ρ_J` in run 1 and `ρ'_J` in run 2. So `s_i G_i = R + φ_i(ρ_J) P_i` and `s_i' G_i = R + φ_i(ρ'_J) P_i`, with the same `R = R'_i` and the same `P_i`.
+4. Fork success gives `φ_i(ρ_J) ≠ φ_i(ρ'_J)`. Then `x = (φ_i(ρ_J) − φ_i(ρ'_J))^{-1}(s_i − s_i')` satisfies `x G_i = P_i = Y`. This is `DCS.extract_secret` / `DCS.extract_response` in `Statements/Extraction.lean`: **[proved, pending]**. Its premises are exactly the `ResponseRelation` facts of step 3 and `c − d ≠ 0`.
+
+So `Adv^{DL_i}(S) ≥ frk ≥ acc(acc/q_c − μ_i/M)`. ∎ **[argued]**
+
+### 4.5 Efficiency account (modeling decision 6)
+
+`S` runs `𝒜` at most twice. Each run costs:
+- `A`'s own running time;
+- `q_S` simulated signatures, each with 2 scalar multiplications in `𝔾_i`, 1 in `𝔾_j` and `O(1)` field operations, with no retry loop;
+- the final Verify, with 4 scalar multiplications;
+- lazy tables with at most `q_1 + q_2 + q_c` entries, accessed `Q_1 + Q_2 + Q_c` times (evaluations, §1), so `O(Q log q)` operations with ordered maps;
+- bad-event detection: one comparison of each new `H_i` output against a hash set of combiner `h_i` components and of `H_i` outputs.
+
+Extraction costs one inversion in `F_i`.
+
+Across the fork:
+- **Preserved:** `ω`, including `A`'s coins, `x_j`, all Sign coins and the lazy-table value tape, and `ρ_1..ρ_{J−1}`.
+- **Resampled:** `ρ_J..ρ_{q_c}`.
+
+The proof does **not** need the second run to be a fresh, unconditioned execution. Once `J` is selected from a successful first run, the preserved tape suffix need not be uniform conditional on that selection. Lemma F needs only `J' = J`, and every bad event in run 2 is already folded into `J' = 0` by the definition of `𝒜`. The cost bound above is worst-case per run, if `A` has a worst-case time bound, so no expected-runtime argument over the second run is used. **[argued]**
+
+### 4.6 Comparison with security-model §7.2
+
+The proposed shape there was `ε'(ε'/q_h − 2^−256) − 2^−256` with `δ ≈ q_s q_h/2^256 + q_s/n_i + q_h²/2^256 + 2^−256`. Theorem A_i refines it in four ways:
+
+1. The simulation term is `q_S(q_i/(n_i − 1) + q_c/M)` rather than `q_s/n_i`. The `R_i`-freshness event is weighted by the number of defined `H_i` points.
+2. `Late_i` is bounded by `q_i q_c/M`, using the first-evaluation definition.
+3. The residue term is `μ_i/M` inside the fork bound, not a separate `2^−256` per fork.
+4. Proof-to-proof: §7.2 step 5 corresponds to Lemma F, and step 4 to the fixing lemma.
+
+No disagreement remains with the security-model's §7.2 as corrected in review. Its gaps 1 (the precise forking instantiation) and 2 (the collision case analysis) are addressed by §3–§4 **at the written level**. The security model keeps them [open] until the Proof lane mechanizes them.
+
+## 5. Beyond L_j
+
+- **EUF-CMA (C-0).** This follows from Theorem A_i for either `i`, since `Adv^EUF ≤ Adv^{L_j}`. **[argued]**
+- **B_i: game K_j (adversarial companion key).** Use the same `𝒜`, with two changes to its final step. Verify is run under the pair with `P_i` honest and the output `P_j*` in slot `j`. The test "`(ctx*, m*) ∉ Q`" is replaced by the K_j predicate "`P_j* ≠ P_j ∨ (ctx*, m*) ∉ Q`". A winning forgery with `P_j* ≠ P_j` has `X*` containing `ser_j P_j* ≠ ser_j P_j`. Every programmed point contains `ser_j P_j`, so `X*` is not programmed, with no appeal to `Q`. The no-programmed-forgery lemma is needed only when `P_j* = P_j`, and then the win requires `(ctx*, m*) ∉ Q`, as in A_i. The rest of §4 is unchanged: `u*` contains only `P_i`, which is honest, and the fixing and extraction steps never touch `P_j*`. **Theorem B_i has the same bound as A_i.** **[argued]** Of milestone 7's lemma on the `P_j* ≠ P_j` branch combined with fresh messages, this case split is the written part. Its quantitative loss is zero.
+- **C_i: game B_j (DL-O_j).** `𝒜` is given access to DL-O_j and forwards `A`'s queries. Nothing else changes, and `S` becomes a solver for `DL_i^{DL-O_j}`, with the same bound and a cost of one oracle call per `A` query in each run. **[argued]** Whether `DL_i^{DL-O_j}` holds for secp256k1 and P-521 is SPEC O-7: **[open]**.
+- **SUF variants.** In the no-programmed-forgery lemma, replace the `Q` contradiction with the §7.4 argument in security-model: with equal `X*`, `¬Coll_i`, `¬Coll_j` and canonical scalars, `σ* = σ`. That adds `q_j²/(2M)`. **[argued, sketch]**
+- **Tightness.** Theorem A_i is non-tight, losing a factor of about `q_c`, as the forking lemma does for Schnorr. No tight or algebraic-group-model version is attempted. **[open]**
+
+## 6. Frozen variants (Stage 7.6)
+
+These definitions were frozen on 2026-12-10, before any experiment. Each variant differs from SPEC v0.1 in exactly the listed points, and keeps v0.1 for everything else: groups, `ser_i` and key decoding, scalar widths and canonical ranges, the domain `𝒟`, signing, and Verify steps 1–6. A variant may add a `ChallengeInvalid` check after step 2. The executable definitions are in `reference/variants.py`.
+
+| Id | Changes from SPEC v0.1 |
+|---|---|
+| **V0** | None |
+| **VSRC** (source-derived) | One untagged hash `h = SHA-256` for all three roles: `e_1 = h(ser_1 R_1 ‖ ser_1 P_1 ‖ m)`, `e_2 = h(ser_2 R_2 ‖ ser_2 P_2 ‖ m)`, `e = h(e_1 ‖ e_2)`. There is no tag, suite ID, context or length prefix, and no key in the combiner. `ctx` must be empty, otherwise `ContextUnsupported`. |
+| **VNOKEY** | The combiner is `H_c(h_1 ‖ h_2)`, so the keys appear only in the inner hashes |
+| **VRED** | The transmitted challenge is `e := int(H_c(X)) mod n_1`, as 32 bytes, with `c_1 = c_2 = int(e)`: one common challenge domain `[0, n_1)`. Verify adds `ChallengeInvalid` if `int(e) ≥ n_1` |
+| **VTRUNC(b)** | The challenge is `c = ⌊int(H_c(X)) / 2^{256−b}⌋`, sent as a 32-byte integer, with `c_i = c mod n_i`. Verify adds `ChallengeInvalid` if `c ≥ 2^b` |
+| **VZREJ** | Sign refuses, and Verify returns `ChallengeInvalid`, when `c_1 = 0` or `c_2 = 0` |
+
+**VSRC normalizations** relative to the [source post](../sources/delving-3493/post.md). Item (a) corrects an apparent typo. Items (b)–(e) are choices this variant makes where the post is silent or inconsistent. Item (f) keeps the post as written.
+
+- (a) Typo correction: `R_5 = k_5 G_5`, not `x_5 G_5` (SPEC §1 item 2).
+- (b) The inner field order is `(R, P, m)`. That is how the post's shared-`e` section defines `e_2` and `e_5` and writes verification. Its expanded signing line writes `(P, R, m)`.
+- (c) Encoding choice (this variant's, not the post's): tuples are plain concatenation, points are SEC1 compressed with fixed width, `m` is a raw suffix, and the combiner takes the 64-byte `e_1 ‖ e_2`. The post gives no encoding. This one parses uniquely, because every field before `m` has a fixed width.
+- (d) The tuple order `(s_2, s_5, e)` follows the post. The scalar widths 32, 66 and 32 are this variant's choice. The post leaves the P-521 ("BIP340.521") encoding open.
+- (e) Range, key and identity checks follow v0.1. The post is silent on them.
+- (f) The post's single shared `h` is kept, as the charter requires, so the three roles share one oracle.
+
+A result about VSRC is a result about this defined variant. It is not about any other byte construction the post might be read as describing.
+
+## 7. Attack reports
+
+Each report names the variant, the game, the adversary's capabilities, how to reproduce it, and how its cost scales. Reproduction: `python3 -I reference/attacks.py --scaling --seeds 32` (20 s; 2026-12-10, Python 3.14.8), and the tests in `reference/test_variants.py`.
+
+| Attack | Variant | Game | Mean trials | Expected |
+|---|---|---|---|---|
+| R1 `challenge_guess` | VTRUNC(4) | EUF-CMA | 20 | 16 |
+| R1 `challenge_guess` | VTRUNC(8) | EUF-CMA | 217 | 256 |
+| R1 `challenge_guess` | VTRUNC(12) | EUF-CMA | 3661 | 4096 |
+| R1 `challenge_guess` | VTRUNC(16) | EUF-CMA | 71151 | 65536 |
+| R2 `companion_grinding` | VTRUNC(4) | L_1 | 15 | 16 |
+| R2 `companion_grinding` | VTRUNC(8) | L_1 | 259 | 256 |
+| R2 `companion_grinding` | VTRUNC(10) | L_1 | 1052 | 1024 |
+| R3 `zero_residue`, toy | V0 | L_2 | 58830 | 65521 |
+
+Each mean is over 32 seeds. Under the geometric approximation of R1 and R2, which holds over the measured range, the relative standard error is about 18%.
+
+**R1. Challenge guessing.** VTRUNC(b), game EUF-CMA. The adversary has no key and makes no signing query. It needs only the public keys and hash evaluations. Real secp256k1 and P-521 arithmetic is used.
+- Method: fix `(s_1, s_2, c)` and set `R_i = s_i G_i − c_i P_i`. Vary the message until the truncated combiner output equals `c`.
+- Success probability after `t` **fresh** combiner definitions is `1 − (1 − 2^{−b})^t ≤ t/2^b`. Distinct messages give distinct inner inputs, but their digest pairs `(h_1, h_2)` can repeat. A repeat gives no fresh combiner input, and among `t` trials that happens with probability at most `t(t − 1)/(2M²)`. So the per-trial success probability is `2^{−b}` up to that allowance, and the expected cost is about `2^b` trials, plus two scalar multiplications per curve in total. **[argued]** The measured scaling below is consistent with this approximation.
+- **Measured:** only the truncated instances `b ∈ {4, 8, 12, 16}` (table above). The forgery is accepted by VTRUNC(b) and rejected by V0 (test `test_challenge_guess_real_curves`).
+- **Extrapolated to V0** (`b = 256`, not run): the same strategy succeeds with probability about `t/2^256` after `t` evaluations, in EUF-CMA and hence in every game of §2. Every security statement for V0 is therefore bounded by a term of order `t/2^256`, whichever curve survives. **[argued]** This is a statement about one strategy's success probability, kept symbolic per the charter. It does not settle whether the 32-byte challenge is adequate (O-1, O-2 stay [open]), and it disproves nothing about V0.
+- Matching side: the `q_c/M`-type terms and the fork term `μ/M` in Theorem A_i. **[argued]**
+
+**R2. Companion grinding.** VTRUNC(b), game L_1. The adversary knows `x_1` (secp256k1 broken). The message is fixed, and only the broken component's nonce `k_1` varies.
+- Cost: about `2^b` trials, with one secp256k1 point addition per trial. That is a geometric approximation: distinct nonces `k_1` can give the same `h_1` (an `H_1` collision, probability at most `t²/(2M)` among `t` trials), and then the combiner input repeats. The nonce enumeration cycles only after `n_1 − 1` trials. The approximation is claimed only for `t ≪ min(√M, n_1)`, which covers the measured range. **[argued]**
+- Meaning: with this strategy, adaptive control of the broken component's combiner contribution gives one fresh challenge per combiner evaluation, as security-model §8 argues. The measurements show no advantage beyond that for this strategy. **[argued]**
+- This is evidence about one strategy. It is not a proof that no better strategy exists (O-1 stays [open]). Theorem A_2 is the proof-side statement for V0.
+
+**R3. Zero residue.** V0, game L_2. The adversary knows `x_2` and does not use `x_1`.
+- Method: grind messages until `c_1 = 0`. Then `s_1 = k_1` satisfies component 1.
+- Cost: `M / |φ_1^{-1}(0)|`. That is about `n_1 = 65521` in the toy suite, as measured, and `2^255` in the real suite, where `φ_1^{-1}(0) = {0, n_1}` (`test_real_zero_residue_set`).
+- **A toy forgery alone disproves nothing.** Toy discrete logs are trivial, and the real-suite cost is far beyond the DL cost on secp256k1. Its value is to show why VZREJ and V0 differ only by a term of order `μ_1/M` per combiner evaluation.
+
+**R4. Heuristic analysis of attacks that were considered and not found.** No reproducible searches were run for these. They are generic estimates in H-ROM. **[argued, heuristic]**
+- **Key substitution under V0.** Fix an honest `σ = (s_1, s_2, e)` on `(ctx, m)`. A different key pair under which `σ` verifies needs a new combiner input `X' ≠ X` with `H_c(X') = e`. Each fresh `H_c` evaluation hits the fixed `e` with probability `1/M`, so `t` evaluations succeed with probability at most `t/M`.
+- **Companion-key reuse under VNOKEY and VSRC (game K_j).** The adversary knows `x_j`, has a fixed honest `σ` on a queried message, and has `t` hash evaluations. It wants acceptance under `P_j* ≠ P_j`. Since `R'_i` and `c_i` are fixed by `σ`, acceptance needs **either** the inner digest to match, `h_j* = h_j`, which is a second preimage on a fixed target, **or** a different combiner input `h_i ‖ h_j*` whose output equals the fixed `e`. Both have probability at most `t/M`.
+- **Cross-role reuse in VSRC.** See §8.
+- **Cross-suite reuse.** The signature lengths differ, so it is rejected at step 1.
+
+**R5. Residue-comparing verifier (separation, toy only).** This is a hypothetical verifier that accepts when the recomputed residues `(c_1, c_2)` match, instead of the bytes.
+- In the toy suite it accepts vector `toy-hashed-e-partner-minus-n1n2`, a second signature for the same message, so it breaks SUF.
+- In the real suite the joint map `e ↦ (c_1, c_2)` is injective, because `c_2 = int(e)` (`DCS.real_second_reduction_identity`, **[proved, pending]**). So that verifier is equivalent to V0's.
+- The separation therefore does **not** survive real parameters. **[argued]** Byte comparison (SPEC §7 step 6) avoids the question entirely.
+
+## 8. Transfer map
+
+Bounds are relative to Theorem A_i in §4, with `q` the total of the relevant oracle evaluations.
+
+| Variant | A_i (L_j) | B_i (K_j) | C_i (B_j) | Notes |
+|---|---|---|---|---|
+| V0 | §4 | §5, same bound | §5, relative to O-7 | Baseline |
+| VZREJ | Transfers with an extra `2q_c/M`. Couple VZREJ and V0 on a common oracle. The games differ only if some fresh `H_c` output lands in `{0, n_1}`, the raw outputs with a zero residue in the real suite. Any such output is a fresh uniform value, so the bound covers adaptively chosen signing messages that revisit exposed points. In the toy suite the set is larger (`μ`-weighted), and the term is `q_c·|{e : c_1 = 0 ∨ c_2 = 0}|/M` | Same | Same | Equivalent up to that term. **[argued]** |
+| VRED | Transfers with three changes. (i) The simulator samples a uniform **raw** output `u ← {0,1}^256`, transmits `e = u mod n_1` and programs `H_c(X) := u`. (ii) The composed residue maps `φ_i(u) = (int(u) mod n_1) mod n_i` have maximum fiber 2 **for both** `i`, so the fork term is `2/M` in A_1 and in A_2. (iii) `Unq ≤ 2/M`, since a fresh raw output reduces to a fixed transmitted value with probability at most `2/M`. A_2 loses its injectivity, and A_1 gains nothing | Same | Same | Signs identically to V0 unless `int(H_c) ≥ n_1`, probability about `2^−127.7` per point (`test_variants_are_distinct`). Moving the reduction into the challenge does not remove the residue issue. **[argued]** |
+| VTRUNC(b) | Transfers with a raw-oracle adapter. The simulator samples a uniform raw `u ← {0,1}^256`, transmits `c = ⌊u/2^{256−b}⌋` and programs `H_c(X) := u`, so `H_c` answers stay full-width and indistinguishable. Lemma F is applied to the composed map `ψ_i(u) = (⌊u/2^{256−b}⌋) mod n_i`. Its maximum fiber is `μ_i^{(b)} = 2^{256−b} · ⌈2^b/n_i⌉`, so the general fork term is `μ_i^{(b)}/M = ⌈2^b/n_i⌉/2^b`. Only when `2^b ≤ n_i` does it simplify to `2^{−b}`. For `b = 256`, VTRUNC is V0 and A_1 keeps `2/M`; toy orders leave that range at small `b`. The programming-conflict term stays `q_c/M`, because the simulator aborts on an already-defined combiner **input**. `Unq ≤ μ_i^{(b)}/M` in general, which is `2^{−b}` in the injective range. The inner-hash `Coll_i` and `Late_i` terms keep `M = 2^256` | Same | Same | R1 shows a matching `2^b`-trial strategy. **[argued]** |
+| VNOKEY | Unchanged (keys honest) | Extra `q_j²/(2M)`: a programmed `X*` with `P_j* ≠ P_j` now requires an `H_j` collision | Same as B_i | **[argued]** |
+| VSRC, **real suite only** | Transfers with one oracle `h`, `q_h` = all definitions. Replace `q_i, q_c` by `q_h` in every term | Extra `q_h²/(2M)`, as VNOKEY | Same | The combiner and inner domains are disjoint in the real suite (below). No separation from V0 found in these games. No `ctx` binding, by definition. **[argued]** |
+| VSRC, toy suite | **[open]**. The combiner and inner roles overlap, so §4.1's replay adapter does not apply as written | — | — | Needs shared-table indexing and new simulation, bad-event and selection lemmas |
+
+**VSRC role domains.** Combiner inputs are exactly 64 bytes. In the real suite, inner inputs are at least 66 bytes (component 1) and at least 134 bytes (component 2). So the combiner role is disjoint from both inner roles, and programming `h` at a combiner point never fixes an inner value. The two inner roles do overlap: a component-1 input of length at least 134 can also parse as a component-2 input. The reduction never programs inner points, though. The overlap only merges the inner tables, which `Coll` and `Late` already cover with the total count `q_h`.
+
+In the toy suite, inner inputs can be 64 bytes long (`|m| = 60` for component 1), so combiner and inner roles overlap. An inner evaluation, including one made during Sign, can then define a future combiner input, and programming a combiner point can define an inner value. §4.1 assigns `ρ` indices only to fresh `H_c` definitions, so it does not cover these cases. A toy-suite transfer would need shared-table indexing and new simulation, bad-event and selection lemmas. It is **[open]**. Toy VSRC has no security anyway, so this matters only for consistency checks. Domain separation from other protocols that use plain SHA-256 is outside these games. **[open]**, and out of scope.
+
+## 9. Open items and requests
+
+1. **Proof lane (7.1).** Please align the Lean games with §2, including the notes for Stage 7.1 alignment. Report any deviation in STATUS so this file can be updated, or so the disagreement can be recorded (charter "Disagreements").
+2. **Proof lane (7.2).** Lemma F's fiber-aware subtraction is the one non-VCVio ingredient for A_1. The fixing lemma (§4.3) is the 7.0 prototype target.
+3. **Security model.** Gaps 1–2 in security-model §7.5 now have written arguments here. They stay [open] there until mechanized, and that file will point here.
+4. **Not attempted.** SUF in full detail, multi-user bounds, tight or algebraic-group-model bounds, QROM (out of scope), and O-7 itself.
+
+## References
+
+These were cited from memory. Check them before relying on any specific bound.
+
+- M. Bellare, G. Neven. "Multi-signatures in the plain public-key model and a general forking lemma." ACM CCS 2006.
+- D. Pointcheval, J. Stern. "Security arguments for digital signatures and blind signatures." *J. Cryptology* 13(3), 2000.
+- VCVio at `f1e63c780de398fb62206dd5890f27e1ad64e0e6`: https://github.com/Verified-zkEVM/VCVio (pinned by the Proof lane, not captured here).
