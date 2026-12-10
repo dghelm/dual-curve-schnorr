@@ -39,6 +39,7 @@ export LEAN_NUM_THREADS=8
 lake exe cache get
 lake build
 python3 -I .github/scripts/check_lean_sources.py
+python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
 python3 -I -m unittest discover -s reference -p 'test_*.py'
 python3 -I reference/gen_vectors.py --check
 python3 -I Proof/import_vectors.py --check

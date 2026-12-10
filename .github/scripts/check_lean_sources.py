@@ -7,8 +7,12 @@ import subprocess
 import sys
 
 
+CHAR_LITERAL = re.compile(r"'(?:[^'\\]|\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|[\\\"'rnt]))'")
+RAW_STRING_START = re.compile(r'r(#{0,})"')
+
+
 def code_only(source):
-    """Mask strings and nested Lean comments while preserving line numbers."""
+    """Mask literals and nested Lean comments while preserving line numbers."""
     result = list(source)
     depth = 0
     quoted = False
@@ -36,6 +40,12 @@ def code_only(source):
         elif source.startswith("--", i):
             end = source.find("\n", i)
             i = len(source) if end == -1 else end
+        elif source[i] == "'" and (literal := CHAR_LITERAL.match(source, i)):
+            i = literal.end()
+        elif source[i] == "r" and (literal := RAW_STRING_START.match(source, i)):
+            closing = '"' + literal.group(1)
+            end = source.find(closing, literal.end())
+            i = len(source) if end == -1 else end + len(closing)
         elif source[i] == '"':
             quoted = True
             i += 1

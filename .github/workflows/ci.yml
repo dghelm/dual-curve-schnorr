@@ -25,6 +25,8 @@ jobs:
           persist-credentials: false
       - name: Reject proof placeholders and axiom declarations
         run: python3 -I .github/scripts/check_lean_sources.py
+      - name: Check source scanner regressions
+        run: python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
 
   reference:
     runs-on: ubuntu-24.04
