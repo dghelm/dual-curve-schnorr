@@ -1,37 +1,113 @@
 # Shared-challenge dual-curve Schnorr experiment
 
-**Status (SPEC v0.1, 2026-12-10).** Typed construction, honest correctness, codec correspondence and special soundness are kernel-checked, and independent Python vectors cross-check the Lean code. **Unforgeability is not proved.** [Milestone 7](docs/milestone-7-security-proofs.md) is working on machine-checked proofs and attack analysis. See [RESULTS.md](RESULTS.md).
+**Research artifact: not for production use and not quantum-safe.** This is an
+experimental Lean formalization and independent Python reference, not a protocol
+proposal or a signing library. **Unforgeability is not proved.**
 
-This is an isolated Lean experiment on the secp256k1/P-521 shared-challenge Schnorr construction from [Delving Bitcoin #3493](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493) ([captured post](sources/delving-3493/post.md)). The design and boundaries are set by the [charter](docs/charter.md). It is ECC/ECC research. It is not post-quantum authorization, a protocol proposal or a production signature library. The post's hybrid-security claim is unproved.
+The construction combines secp256k1 and P-521 Schnorr responses with one shared
+hash challenge. Its goal is a smaller hybrid signature that remains unforgeable
+if either curve breaks while discrete log in the other stays hard. That goal is
+open. Both components are elliptic curves, so the construction offers no
+post-quantum authorization.
 
-## Layout
+[SPEC v0.1](SPEC.md) defines a candidate 130-byte signature: a 32-byte secp256k1
+response, a 66-byte P-521 response and a 32-byte challenge. The source's
+concatenated-signature comparison is 196 bytes (64 + 132); see SPEC §1 for the
+arithmetic correction and the explicitly labelled encoding/transcript choices.
+This candidate is not a byte-for-byte implementation of an upstream standard.
 
-The Model / Scheme / Statements / Proof split follows [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) at `1758c48e` ([captured docs](sources/lean-sphincs/)). The layout is borrowed; none of its code, proofs or security claims are.
+## Evidence and limits
 
-| Path | Content |
-|---|---|
-| [SPEC.md](SPEC.md) | Normative candidate spec (v0.1), with source normalizations and open decisions |
-| `Model/` | The setting: abstract groups as field modules (prime order not encoded), hash interfaces, what a signature scheme is |
-| `Scheme/` | The construction in Lean, the 130-byte codec, the toy instantiation |
-| `Statements/` | Headline theorems: correctness, codec correspondence, extraction |
-| `Proof/` | Proofs of the statements |
-| `Tests/` | `#guard` known answers and expected rejections, run by the build |
-| `AxiomsCheck.lean`, `StatementsCheck.lean` | Axiom inventory and statement pinning, with warnings as errors |
-| `reference/`, `vectors/` | Independent Python reference and shared JSON test vectors |
-| `docs/security-model.md` | Adversary, oracle and corruption model for any security claim |
-| `security/` | Milestone 7: VCVio-based unforgeability proofs (separate Lake package, in progress) |
-| [ASSUMPTIONS.md](ASSUMPTIONS.md), [RESULTS.md](RESULTS.md) | Hypothesis inventory and final report |
-| [LANES.md](LANES.md) | Which agent owns which files, interfaces between lanes, STATUS |
-| [AGENTS.md](AGENTS.md) | Rules for agents working in this repository |
-| `sources/` | Verbatim copies of external sources, with [MANIFEST.md](sources/MANIFEST.md) |
+Status as of 2026-12-10, SPEC v0.1. [RESULTS.md](RESULTS.md) records exact
+statements, checks and remaining work; [ASSUMPTIONS.md](ASSUMPTIONS.md)
+inventories their hypotheses.
 
-## Build
+| Status | What the evidence supports | Details |
+|---|---|---|
+| **Proved** | Honest correctness, codec round trips/canonical acceptance, byte/algebraic correspondence and special-soundness extraction over abstract interfaces. Extraction requires externally supplied challenges with nonzero residue differences. | [Kernel-checked statements](RESULTS.md#kernel-checked-statements) |
+| **Proved, limited prototype** | Deterministic finite-trace fixing lemmas. They are not connected to game success, VCVio oracles or SPEC encodings; no probability bound is proved. | [Security feasibility report](security/REPORT.md) |
+| **Tested** | Independent Python real-curve/toy vectors, known answers and expected rejections; Lean toy execution and real-suite envelope/codec/reduction checks. Runtime checks are separate from theorems. | [Executed checks](RESULTS.md#executed-checks), [reference](reference/README.md) |
+| **Argued** | Written game definitions, a residue-aware forking argument and a leaked-companion-key reduction; variant/attack experiments on stated inputs. These do not establish the hybrid claim. | [Security model](docs/security-model.md), [written proofs and experiments](docs/security-proof.md) |
+| **Open** | Unforgeability, including the one-curve-broken goal and its assumptions; adequacy of the 32-byte shared challenge. | [SPEC §9](SPEC.md#9-open-decisions), [milestone 7](docs/milestone-7-security-proofs.md) |
 
-Toolchain `leanprover/lean4:v4.36.0`, Mathlib `v4.36.0` (`fc4f59e5`), with all dependency revisions in `lake-manifest.json`.
+The Lean model uses abstract groups as field modules; it does not encode prime
+order or implement real secp256k1/P-521 arithmetic. Real curve arithmetic exists
+in the test-only, variable-time Python reference. SHA-256 has known-answer tests,
+not a refinement proof. Nonce generation, constant-time behavior and concrete
+security guarantees are outside the completed work. Toy groups have trivial
+discrete logarithms and no security.
 
-```bash
-lake exe cache get   # prebuilt Mathlib
-lake build           # library, Checks and Tests
+## Verify the artifact
+
+With elan/Lake available, the checked-in `lean-toolchain` selects
+`leanprover/lean4:v4.36.0`. Mathlib is pinned to
+`fc4f59e577feb1a4956671bc04ac18aaaf8cd842` (v4.36.0); transitive dependencies
+are recorded in [lake-manifest.json](lake-manifest.json).
+
+Run from the repository root, with one heavy build at a time:
+
+```sh
+export LEAN_NUM_THREADS=8
+lake exe cache get
+lake build
+python3 -I -m unittest discover -s reference -p 'test_*.py'
+python3 -I reference/gen_vectors.py --check
+python3 -I Proof/import_vectors.py --check
 ```
 
-This directory is intended to become a standalone repository and must not reference files outside itself (see [AGENTS.md](AGENTS.md)).
+`lake build` includes the library, axiom/statement checks and Lean tests, with
+warnings as errors. The reference uses the Python standard library; the recorded
+run used Python 3.14.8. Its OpenSSL public-key cross-check runs when `openssl` is
+installed and is skipped otherwise. The separate, heavier `security/` package
+has its own pins and [build evidence](security/REPORT.md); the root build does
+not validate that package.
+
+## Read and contribute
+
+| Path | Purpose |
+|---|---|
+| [SPEC.md](SPEC.md) | Candidate construction, source normalizations and open decisions |
+| `Model/`, `Scheme/`, `Statements/`, `Proof/` | Abstract interfaces, construction, headline statements and proofs |
+| `Tests/`, `AxiomsCheck.lean`, `StatementsCheck.lean` | Known answers, expected rejections, axiom inventory and statement pinning |
+| [reference/](reference/README.md), [vectors/](vectors/README.md) | Independent Python implementation and shared fixtures |
+| [security/](security/REPORT.md) | Separate package for ongoing security-proof research |
+| [RESULTS.md](RESULTS.md), [ASSUMPTIONS.md](ASSUMPTIONS.md) | Evidence, hypotheses and limits |
+| [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) | Canonical contribution process and coding-agent rules |
+| [docs/sources.md](docs/sources.md) | Public source URLs, standards and upstream test data |
+
+## Credit
+
+The starting idea is Tadge Dryja's (`adiabat`)
+[“Shorter combined secp256k1 & P-521 signatures”](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493)
+on Delving Bitcoin. The later discussion includes
+[Pieter Wuille's assessment](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/3)
+and Dryja's [edited suggestion](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/2)
+and [follow-up](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/4).
+[SPEC §1](SPEC.md#1-source-normalization) records the discussion, its limits and
+this project's deviations. Expert comments are not security proofs or an
+endorsement of this artifact.
+
+The Model / Scheme / Statements / Proof organization follows
+[ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs) at `1758c48e`.
+Only its layout is borrowed; none of its code, proofs or security claims are.
+
+## License and citation
+
+This project's own code and documentation use the [MIT license](LICENSE).
+Third-party documents are linked in [docs/sources.md](docs/sources.md);
+local copies stay in the git-ignored source folder. The BIP340 CSV under
+`reference/data/` is retained as a test fixture under its
+[upstream terms](https://github.com/bitcoin/bips/blob/c1adae92e056679a24d0849d46a9909e5f3cbf93/bip-0340/LICENSE),
+not relicensed by this project's license. The
+[publication audit](docs/publication-audit.md) records the source-handling and
+publication decisions.
+
+To cite this evolving artifact, include the revision you used:
+
+> The dual-curve-schnorr contributors. *Shared-challenge dual-curve Schnorr
+> experiment*. SPEC v0.1, 2026.
+> https://github.com/dghelm/dual-curve-schnorr (commit: FULL_COMMIT_SHA).
+
+Replace `FULL_COMMIT_SHA` with `git rev-parse HEAD` from your checkout. Cite the
+source thread separately when crediting the construction; citing this artifact
+does not imply a security result.
