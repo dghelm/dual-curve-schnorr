@@ -70,11 +70,19 @@ From [docs/security-model.md](docs/security-model.md) (draft, every claim labell
 - Axiom audit: 719 roots and 39,727 declarations, only the three standard axioms.
 - **No reduction or security bound yet**: that is Stage 7.2. The replay schedule is agreed: VCVio's contextual fork on fresh, unprogrammed `H_c` misses.
 
+**Lemma F, kernel-checked** (PR #7, [ResidueFork.lean](security/DualCurveSecurity/ResidueFork.lean); Codex review approved).
+
+- `le_prEvent_residueFork`: VCVio's contextual fork succeeds with distinct residues with probability at least `acc·(acc/q − μ/M)`, where `μ` bounds the residue fibers.
+- `secp256k1_fiber_le_two`: each secp256k1 residue has at most two 32-byte challenges, so `μ/M = 2/2^256` (`le_prEvent_secp256k1_residueFork`).
+- Both are conditioned on VCVio's `PathCfReachable` hypothesis, which the full A₁ reduction must discharge. The axiom audit covers all declarations in the module.
+
 **Written proofs and attacks** ([docs/security-proof.md](docs/security-proof.md); Codex review APPROVED after 4 rounds). All **[argued]**, none mechanized:
 
 - Game definitions EUF-CMA, L_j, K_j, B_j and the relativized DL experiments, for Stage 7.1.
 - A residue-aware forking lemma ("Lemma F"), which replaces VCVio's every-distinct-challenge special soundness for secp256k1.
 - Written proofs of Theorem A_i (leaked companion key ⇒ DL in the surviving group) and B_i (adversarial companion key), with fork term `1/M` for P-521 surviving and `2/M` for secp256k1 surviving (`M = 2^256`).
+- Assumption O-7 ([§9](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs)): only the broken-oracle game C_i needs the relativized DL assumption. A_i and B_i need only ordinary DL in the surviving group. In the generic-group model a DL oracle for one group gives no advantage in an independent group of a different prime order. A correlated break of both curves remains the realistic open risk.
+- Plain reading of the bounds ([§10](docs/security-proof.md#10-plain-reading-of-the-bounds)): the forking loss matches ordinary Schnorr's. With P-521 surviving, the bound is limited by `q²/2^256` terms from the 256-bit hashes, not by the fork. The numbers there are illustrative, not bit-security claims.
 - Frozen variants and reproducible attack reports (`reference/attacks.py`, `reference/variants.py`):
   - challenge guessing and companion grinding cost about `2^b` for a `b`-bit challenge, measured on truncated challenges. The 2^256 cap for V0 is real, whichever curve survives;
   - no separation was found between the source-derived variant VSRC and SPEC v0.1 in the L, K and B games (real suite);

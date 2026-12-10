@@ -443,17 +443,114 @@ Bounds are relative to Theorem A_i in §4, with `q` the total of the relevant or
 
 In the toy suite, inner inputs can be 64 bytes long (`|m| = 60` for component 1), so combiner and inner roles overlap. An inner evaluation, including one made during Sign, can then define a future combiner input, and programming a combiner point can define an inner value. §4.1 assigns `ρ` indices only to fresh `H_c` definitions, so it does not cover these cases. A toy-suite transfer would need shared-table indexing and new simulation, bad-event and selection lemmas. It is **[open]**. Toy VSRC has no security anyway, so this matters only for consistency checks. Domain separation from other protocols that use plain SHA-256 is outside these games. **[open]**, and out of scope.
 
-## 9. Open items and requests
+## 9. Assumption O-7: what a "one curve broken" claim needs
+
+### 9.1 Which theorem needs which assumption
+
+| Game | What the adversary gets about 𝔾_j | Theorem | Assumption on 𝔾_i |
+|---|---|---|---|
+| L_j | the honest `x_j` | A_i (§4) | DL_i only |
+| K_j | `x_j`, and it may choose its own `P_j*` | B_i (§5.2) | DL_i only |
+| B_j | `x_j`, `P_j*`, and an oracle DL-O_j solving any `𝔾_j` instance | C_i (§5.3) | `DL_i^{DL-O_j}` (SPEC O-7) |
+
+A_i and B_i use only the plain DL_i assumption. **[argued]** O-7 enters only through C_i, the game where the adversary can solve discrete logarithms in `𝔾_j` on points of its choosing.
+
+**When O-7 is plain DL_i (a classical break).** Suppose the break of `𝔾_j` is a classical algorithm `D_j` that takes time `T_D` per instance and errs with probability at most `η` per call. Replace each DL-O_j call of a relativized solver `S` (time `T_S`, `q_O` calls) by a run of `D_j`. The result is an ordinary DL_i solver with time about `T_S + q_O·T_D` and success at least `Adv(S) − q_O·η`. So, for a classical break, **`DL_i^{DL-O_j}` at budget `(T_S, q_O)` follows from ordinary DL_i hardness at the combined budget `T_S + q_O·T_D`**, with the same setup, storage and advice available in both experiments. **[argued]** Oracle access is not free at the original budget. The reduction is a statement at the combined cost, so asymptotically (for efficient `D_j`) it needs no new kind of assumption, while concretely the DL_i budget must include `q_O·T_D`. The error term `q_O·η` assumes that the error bound holds for each adaptively chosen call. In particular, an adversary that already holds an efficient secp256k1 algorithm is covered by Theorem B_i plus ordinary DL hardness in P-521 against algorithms of the combined cost.
+
+O-7 is genuinely stronger than DL_i only when DL-O_j is a capability that the DL_i experiment does not also grant. Examples:
+- a device that is not an efficient classical algorithm, such as a quantum computer large enough for 256-bit curves but not for 521-bit ones;
+- precomputation or advice tied to secp256k1, **if** the plain DL_i experiment is taken not to grant the same advice;
+- an idealized oracle.
+
+Two cases need to be kept apart:
+- **Classical access to a quantum device.** A classical adversary that queries a stateless device through a classical interface, receiving only logarithms in `𝔾_j`, fits the relativized classical experiment exactly. A quantum implementation of the device does not by itself break the classical replay argument.
+- **General quantum adversaries.** Superposition hash queries (QROM) and the replay of quantum state are outside this document. That case is out of scope (charter: no quantum-security claims), and **[open]**.
+
+**Two different ways the hybrid premise can fail.** In each direction (`i = 1` or `i = 2`), keep apart:
+- **An O-7 separation.** Standalone DL_i stays hard, but DL_i *with* the DL-O_j capability becomes easy at comparable resources and success probability. This is exactly the gap between the two assumptions. §9.2 argues against it, and §9.3 describes what it would have to look like.
+- **A correlated break.** Whatever breaks `𝔾_j` also breaks `𝔾_i` on its own. Then the surviving-hardness premise DL_i itself has failed, and no hybrid assumption helps. This is not an O-7 separation. "DL_i is hard" is a conjecture about each curve, and whether breaks of the two curves are correlated is a judgement about where breaks come from. No proof can settle it. **[open]**
+
+### 9.2 Justification
+
+**(a) Generic-group statement.** **[argued]**
+- **Model.** `𝔾_i` and `𝔾_j` are two generic groups of prime orders `n_i ≠ n_j`, with independent representations. We use the **handle-based** formulation, in the style of Maurer: the adversary refers to group elements only through handles it has been issued, so it never submits an unissued label. The adversary gets a group-operation oracle for each group and an oracle DL-O_j that returns the discrete logarithm of any issued `𝔾_j` handle. It receives a handle for `x·G_i`, with `x` uniform in `F_i^×`. (In Shoup's random-encoding model, an unissued string is a valid label with probability that depends on `n_j` and the label-space size. An exact simulation would sample validity and the logarithms of new labels lazily. The handle model avoids that bookkeeping.)
+- **Claim.** Any such adversary making `t_i` group-operation queries in `𝔾_i`, and any number of queries to the `𝔾_j` oracles, succeeds with probability `O((t_i + 1)²/n_i)`. That is the generic DL bound; the precise constant is not asserted here.
+- **Proof sketch.** The `𝔾_j` encoding and its oracles are independent of `x` and of the `𝔾_i` encoding. So a simulator `B` with access only to the `𝔾_i` oracle can sample its own random encoding of `ℤ/n_jℤ` and answer every `𝔾_j` operation and every DL-O_j query itself. It knows the logarithm of every `𝔾_j` handle it issues, so these simulated answers have exactly the right distribution. `B` then has the same success probability while making only `t_i` queries in `𝔾_i`, and Shoup's bound applies to `B`.
+- **Coprimality.** If the pair is instead modelled as a single generic group, the product group has order `n_i n_j`. With `n_i ≠ n_j` prime it is cyclic and splits into its two prime-order parts (Pohlig–Hellman), and the generic lower bound for the `n_i` part is `O((t + 1)²/n_i)`, where `t` counts all product-group operations.
+- **Group theory.** Since `n_i ≠ n_j` are prime, every homomorphism `𝔾_i → 𝔾_j` or `𝔾_j → 𝔾_i` is trivial. So no **direct group-homomorphic transfer** of a DL instance between the two groups exists. **[argued]** This is elementary group theory. It does not exclude non-homomorphic or indirect connections (§9.3).
+
+**(b) Limits of the idealization.** The generic model treats point encodings as random labels. Real curves have explicit coordinates, and every successful non-generic ECDLP attack uses them. So (a) rules out only attacks that ignore the representation of `𝔾_i`. **[argued]**
+
+**(c) How secp256k1 and P-521 relate to the idealization.** These are standard public facts about the two curves. This lane has not checked them, apart from the orders and fields that `reference/test_curves.py` verifies.
+
+| Property | secp256k1 | P-521 | Relevance |
+|---|---|---|---|
+| Base field | `p_1 = 2^256 − 2^32 − 977` | `p_2 = 2^521 − 1` | different prime characteristics. This rules out nothing by itself; it is listed because standard transfer methods work within one field |
+| Group order | prime `n_1 < 2^256` | prime `n_2 ≈ 2^521` | distinct primes, so no non-trivial direct homomorphism. An isogeny defined over a common finite field preserves its rational-point count. These curves have different characteristics, so no elliptic-curve isogeny links them |
+| Special structure | `j = 0` (`a = 0`): an order-6 automorphism and the GLV endomorphism | `a = −3`; no small-CM structure is known to be exploitable | the best-known secp256k1-specific speedup is a constant factor in Pollard rho (about √3 from the automorphism, beyond negation), which has no analogue on P-521 |
+| Pairing transfer (MOV/Frey–Rück) | embedding degree huge | embedding degree huge | neither curve's discrete log maps to a small finite field |
+| Anomalous (Smart); Weil descent through a proper subfield | not anomalous; prime field, no proper subfield | not anomalous; prime field, no proper subfield | these standard attacks do not apply |
+
+None of these is a proof. They record that the **named** standard routes (direct homomorphic transfer, low-embedding-degree MOV/Frey–Rück transfer, anomalous-curve attacks, and Weil descent through a proper subfield) are either inapplicable to both curves or specific to secp256k1. **[argued, standard facts not checked here]**
+
+### 9.3 What a counterexample to O-7 would have to look like
+
+By §9.2(a), any algorithm that breaks `DL_i^{DL-O_j}` while DL_i stays hard must be **non-generic in `𝔾_i`**: it has to use the coordinate representation of P-521 (or secp256k1) points. The routes it could take:
+
+1. **A transfer map.** There is no direct homomorphic transfer, by distinct prime orders. A transfer would have to be some non-homomorphic or indirect correspondence that still carries logarithms, and none is known for any pair of unrelated curves.
+2. **A shared third structure.** Both discrete logarithms could map into a common group where the DL-O_j answers help. Low-embedding-degree pairing transfer is excluded by the embedding degrees, and standard Weil descent needs a proper subfield, which prime fields lack. Other indirect constructions are not excluded by any fact recorded here.
+3. **DL in 𝔾_j as a subroutine.** An index-calculus-style method for P-521 could use secp256k1 logarithms in its relation-finding or linear-algebra step. Known elliptic-curve index-calculus attempts, such as summation polynomials over prime fields, do not use logarithms in another group, and none is sub-exponential for these parameters.
+**An O-7 separation report** would name, for one direction `i`, an algorithm that solves DL_i with DL-O_j access at resources and success probability where standalone DL_i is believed hard. It is not enough to beat the generic `√n_i` cost: an algorithm faster than generic can still be infeasible. None is known in either direction. **[argued]** for "none known", and **[open]** for the assumption itself.
+
+**Correlated breaks are a separate risk** and are not an O-7 separation. A break of secp256k1 could come from an idea that also breaks P-521 on its own, for example a general advance in ECDLP, or the reverse. Then DL_i itself fails and neither component survives, so the hybrid argument has nothing to say. Shor's algorithm is the extreme case: it breaks both curves, and only the resource gap between 256-bit and 521-bit instances separates them. **[open]**
+
+## 10. Plain reading of the bounds
+
+**Charter note.** The charter allows only symbolic bounds, with no concrete security bits. This section evaluates the symbolic bound at stated hypothetical inputs, as illustrative arithmetic. The DL advantage it plugs in is a hypothesis (the generic bound), not a claim about the real curves. Nothing here is a bit-security claim.
+
+**Inverting the bound.** From Theorems A_i and B_i, `acc² ≤ q_F·Adv_DL + q_F·acc·μ_i/M`, so `acc ≤ √(q_F·Adv_DL) + q_F·μ_i/M`. Hence **[argued]**
+
+```
+ε ≤ √(q_F · Adv^{DL_i}(S)) + q_F·μ_i/M + δ_i.
+```
+
+Here the solver's time `T_S` is about `2T_A` (two runs of the adversary, of time `T_A`) plus `O(Q_S)` group operations and table work.
+
+**Ordinary Schnorr, for comparison.** The textbook forking reduction for single-curve Schnorr in the ROM (Pointcheval–Stern, Bellare–Neven) has the same shape: `ε ≲ √(q_h·Adv^{DL}) + q_h/n + q_S·q_h/n + …`. **The leading forking term `√(q·Adv)` matches ordinary Schnorr's textbook reduction in each surviving direction** (comparing with full-field challenges for the `q_h/n` terms). **[argued]** The full bounds differ in:
+- the residue term `q_F·μ_i/M`, which is about `2q_F/2^256` for A_1;
+- inner-hash collision and late-preimage terms of order `q²/2^256`, which come from the 256-bit inner digests and challenge;
+- simulation terms that use `n_i − 1` rather than `n_i`.
+
+**Illustrative arithmetic.** Inputs (hypothetical):
+- `Q^A_c = q_F = 2^64` combiner queries, `Q^A_i ≤ 2^64` inner queries, and `Q_S = 2^30` signatures. So `q_i, q_c ≈ 2^64`.
+- A generic-operation budget for the solver of `t_S = 2^65`, stipulated directly: about two runs of an adversary with `T_A = 2^64`. This illustration assumes the simulation's table work, `O(Q log q)` in §4.5, fits within that budget. It is a simplifying assumption, not a derived fact.
+- Generic DL advantage `Adv^{DL_i} ≈ t_S²/n_i`, as a hypothesis.
+
+| Term | secp256k1 survives (A_1, `n_1 ≈ 2^256`) | P-521 survives (A_2, `n_2 ≈ 2^521`) |
+|---|---|---|
+| `√(q_F·Adv)` | `√(2^64·2^130/2^256) = 2^−31` | `√(2^64·2^130/2^521) ≈ 2^−163.5` |
+| `q_F μ_i/M` | `2^−191` | `2^−192` |
+| `q_i(q_i−1)/2M + q_i q_c/M` | `≈ 2^−127.4` | `≈ 2^−127.4` |
+| `Q_S(1/n_i + q_i/(n_i−1) + q_c/M)` | `≈ 2^−161` | `≈ 2^−162` |
+| **Dominant term** | the forking term, `2^−31` | the 256-bit hash terms, `≈ 2^−127.4` |
+
+How to read the table:
+- **With secp256k1 surviving,** the leading term matches ordinary secp256k1 Schnorr's textbook forking bound. Its looseness (`2^−31` with these inputs) is the familiar square-root loss of the forking lemma. This looseness alone demonstrates no attack, but a loose reduction also cannot show that the construction has no weakness in that range. Tighter Schnorr analyses use other models, such as the algebraic group model or one-more DL. They are not attempted here.
+- **With P-521 surviving,** the forking term is negligible, and the bound is limited by terms of order `q²/2^256`, which come from the 256-bit inner digests and challenge. This is the quantitative face of O-2. Whether those terms reflect a real attack is **[open]**. §7 R1 found only a `q/2^256` generic strategy, and post 3's expert view is that 256 bits suffices **[expert claim]**.
+- **Changing the inputs:** every term scales polynomially. With the DL advantage held fixed, doubling `q_F` multiplies the forking term by `√2`. If the solver's time also doubles under the quadratic generic hypothesis, the forking term grows by `2√2`. Doubling every hash-query count multiplies the quadratic hash terms by about 4.
+
+## 11. Open items and requests
 
 1. **Proof lane (7.1).** Please align the Lean games with §2, including the notes for Stage 7.1 alignment. Report any deviation in STATUS so this file can be updated, or so the disagreement can be recorded (charter "Disagreements").
 2. **Proof lane (7.2).** Lemma F's fiber-aware subtraction is the one non-VCVio ingredient for A_1. The fixing lemma (§4.3) is the 7.0 prototype target.
 3. **Security model.** Gaps 1–2 in security-model §7.5 now have written arguments here. They stay [open] there until mechanized, and that file will point here.
-4. **Not attempted.** SUF in full detail, multi-user bounds, tight or algebraic-group-model bounds, QROM (out of scope), and O-7 itself.
+4. **Not attempted.** SUF in full detail, multi-user bounds, tight or algebraic-group-model bounds, and QROM (out of scope). O-7 is analysed in §9 but stays **[open]**.
 
 ## References
 
 These were cited from memory. Check them before relying on any specific bound.
 
 - M. Bellare, G. Neven. "Multi-signatures in the plain public-key model and a general forking lemma." ACM CCS 2006.
+- V. Shoup. "Lower bounds for discrete logarithms and related problems." EUROCRYPT 1997.
 - D. Pointcheval, J. Stern. "Security arguments for digital signatures and blind signatures." *J. Cryptology* 13(3), 2000.
 - VCVio at `f1e63c780de398fb62206dd5890f27e1ad64e0e6`: https://github.com/Verified-zkEVM/VCVio (pinned by the Proof lane, not captured here).
