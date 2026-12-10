@@ -47,18 +47,25 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-lean
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      # Cache project outputs and the four extra security dependencies, with
+      # their Git metadata so Lake can validate the pinned revisions on restore.
+      # Mathlib and its ordinary dependencies use Mathlib's own cache below.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            .lake
-            security/.lake
-          key: security-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'security/lean-toolchain', 'security/lakefile.toml', 'security/lake-manifest.json') }}-${{ github.sha }}
+            .lake/build
+            security/.lake/build
+            security/.lake/packages/VCVio
+            security/.lake/packages/QuantumFoundations
+            security/.lake/packages/PolyFun
+            security/.lake/packages/cslib
+          key: security-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'security/lean-toolchain', 'security/lakefile.toml', 'security/lake-manifest.json') }}-${{ github.sha }}
           restore-keys: |
-            security-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'security/lean-toolchain', 'security/lakefile.toml', 'security/lake-manifest.json') }}-
+            security-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'security/lean-toolchain', 'security/lakefile.toml', 'security/lake-manifest.json') }}-
       - name: Fetch pinned security Mathlib cache
         working-directory: security
         run: lake exe cache get

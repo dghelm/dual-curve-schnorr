@@ -64,8 +64,10 @@ lake build DualCurveSecurity SecurityChecks
 The separate **Security proofs** workflow runs for those paths and changes to
 its workflow or shared Lean setup action; documentation-only changes outside
 those paths skip it. It also supports `workflow_dispatch` on a selected ref
-once the workflow is on the default branch. It caches both Lake workspaces
-and can use about 8 GB locally. Avoid duplicating that build in extra
+once the workflow is on the default branch. GitHub caches project build
+outputs and the extra security dependencies; Mathlib artifacts come from
+Mathlib's own cache to keep archives within standard runner disk limits.
+The security workspace can use about 8 GB locally. Avoid duplicating that build in extra
 worktrees on a shared machine; use CI for validation there. This job is
 automatic on matching PRs and pushes to `main`, not manual-only.
 
