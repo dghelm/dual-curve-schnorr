@@ -24,6 +24,13 @@ Changes after review go through §10 (change log). Both lanes read this file; ne
 
 Source subscripts `2` and `5` are written here as `1` (secp256k1 role) and `2` (P-521 role).
 
+### Later discussion in the thread
+
+Captured 2026-12-10T18:59Z ([sources/MANIFEST.md](sources/MANIFEST.md)). None of it changes this specification.
+
+- [Post 3](sources/delving-3493/post-9961.md) (Pieter Wuille, `sipa`) says he is "relatively sure" the shared-`e` construction is fine, "including the fact that a 256-bit `e` hash suffices". It is being considered for a proposed P-521-based signature scheme. The costs he names are a higher per-byte validation cost and the loss of batch validation. This is an **expert claim, not a proof**. It bears on O-1 and O-2.
+- [Post 2](sources/delving-3493/post-9954.md) (author, edited) proposes using a SHRINCS signature in place of the P-521 challenge. The author then retracts it: if SHRINCS breaks, its output may be preimageable, which breaks the P-521 component. Post 3 identifies that idea as a reinvention of [Bird-of-Prey 2](https://delvingbitcoin.org/t/bird-of-prey-2-non-malleable-schnorr-pq-signatures/2514), and [post 4](sources/delving-3493/post-9962.md) agrees, calling its commitment assumption "really strong". That construction is **out of scope** here. In this scheme, each component's contribution to `e` is a hash of that component's transcript. It is not the other scheme's signature output.
+
 ## 2. Groups and scalars
 
 Group `i ∈ {1, 2}` is a prime-order additive group `𝔾_i` with order `n_i`, generator `G_i` and its own scalar ring `ℤ/n_iℤ`. Scalars of different groups are distinct types; no operation mixes them.
@@ -144,7 +151,7 @@ Positive known answers for each suite, plus expected rejections for:
 
 | ID | Question | Status |
 |---|---|---|
-| O-1 | Is a 32-byte shared challenge adequate when one curve is broken? The surviving component faces an adversary who can adaptively choose the broken component's contribution to the combiner. | Open. No attack found; reduction only sketched (`docs/security-model.md` §7–8). |
+| O-1 | Is a 32-byte shared challenge adequate when one curve is broken? The surviving component faces an adversary who can adaptively choose the broken component's contribution to the combiner. | Open. No attack found; reduction only sketched (`docs/security-model.md` §7–8). Post 3 states an expert view that a 256-bit `e` suffices, which is consistent with but not a proof of this. |
 | O-2 | Should `h_1`/`h_2` be wider, or `e` wider than 32 bytes, for P-521? | Open. Keep v0 widths; a wider variant would be a new version (`docs/security-model.md` §9). |
 | O-3 | Reject `c_i = 0`? | Not rejected. Reaching it costs about 2^255–2^256 hash queries (`docs/security-model.md` §10). |
 | O-4 | SEC1 compressed vs x-only points in transcripts. | v0: compressed. |
@@ -158,4 +165,5 @@ Positive known answers for each suite, plus expected rejections for:
 | Date | Change | Agreed by |
 |---|---|---|
 | 2026-12-10 | Candidate v0 drafted by parent session | — |
+| 2026-12-10 | Recorded later thread discussion (posts 2–4) under §1. No normative change. | parent |
 | 2026-12-10 | v0.1: input-length domain and `BadInputLength` (§4.2, §7 step 4); key decoding pinned and checked in order 1 then 2 (§2, §7); nonce-identity check order; component-independence requirement N-X (§6); signing failure conditions; residue-coincidence note (§5); §8 wording on boundary scalars and known-answer properties (§5 partner condition corrected after Lean-lane review); O-1–O-3 statuses, O-7, O-8. No byte changes for inputs inside the domain. | Lean lane (SpecReview items 1–6), reference lane (P1–P6), parent |

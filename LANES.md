@@ -16,6 +16,8 @@ The project skeleton and the candidate [SPEC.md](SPEC.md) were created by the pa
 | **Reference** (extended) | Claude (`dual-curve-ref`) | adds `docs/security-proof.md` | Written proofs per stage, review of the 7.1 game definitions, 7.6 attacks and source-variant analysis |
 | **Lean** | Codex (`dual-curve-lean`) | unchanged | Core changes requested by the Proof lane |
 
+Project rule (user, 2026-12-10): implementation work goes to Codex agents in Herdr panes. Claude agents take writing and analysis lanes.
+
 `SPEC.md` is shared. Both lanes review it, and either may propose a change in STATUS. The parent applies agreed changes and records them in SPEC §10. The Lean lane does a skeptical review of SPEC v0 first. The two lanes agree on the spec before writing byte-level fixtures.
 
 ## Interfaces between lanes
