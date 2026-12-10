@@ -9,16 +9,19 @@ Report construction or proof concerns using [SECURITY.md](SECURITY.md).
 ## License and sources
 
 This project's own code and documentation use the [MIT license](LICENSE),
-copyright 2026 the dual-curve-schnorr contributors. Files under `sources/`
-are third-party material under their own terms; the project license does not
-relicense them. See [sources/MANIFEST.md](sources/MANIFEST.md) for provenance.
+copyright 2026 the dual-curve-schnorr contributors. Third-party material
+remains under its own terms; the project license does not relicense it.
 
-When adding an external source, preserve it verbatim and add a MANIFEST row
-with its original public URL, retrieval date, revision and SHA-256. Check its
-redistribution terms first; use a public link instead when a copy cannot be
-redistributed. Keep the repository self-contained, with no absolute local
-paths or dependencies on files outside it. Never add real keys, credentials,
-wallet material or runtime-generated secrets. Use small fixed test fixtures.
+Cite external material with public links in [docs/sources.md](docs/sources.md).
+Optional local copies belong in `sources/`, which git ignores; do not add them
+to version control. Builds and tests must work without that folder. The
+BIP340 CSV used by the reference tests is a tracked fixture at
+`reference/data/bip340-test-vectors.csv`, with its origin and licensing terms
+documented in docs/sources.md.
+
+Keep the repository self-contained, with no absolute local paths or
+dependencies on files outside it. Never add real keys, credentials, wallet
+material or runtime-generated secrets. Use small fixed test fixtures.
 
 ## Setup and local checks
 
@@ -47,7 +50,7 @@ python3 -I Proof/import_vectors.py --check
 
 `lake build` includes the core library, `Checks` and `Tests`, with warnings as
 errors. The source scan covers tracked project Lean files, including
-`security/`, and excludes dependencies in `.lake/` and third-party `sources/`.
+`security/`, and excludes dependencies in `.lake/` and optional local `sources/`.
 It is a conservative text check, not a Lean parser or a substitute for the
 compiled axiom inventories. Stage newly added Lean files before running it.
 
@@ -92,7 +95,7 @@ For a specification change:
 2. Obtain review of its effect on both the Lean and independent reference
    implementations before adopting it.
 3. Update SPEC and its §10 change log, labeling source normalizations and
-   deliberate deviations. Keep supplied sources byte-exact.
+   deliberate deviations. Cite the original public sources in docs/sources.md.
 4. Update the implementations and regenerate shared vectors with
    `python3 -I reference/gen_vectors.py`.
 5. Refresh the Lean transcription with
