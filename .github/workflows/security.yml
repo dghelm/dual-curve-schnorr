@@ -1,0 +1,67 @@
+name: Security proofs
+
+on:
+  pull_request:
+    paths:
+      - 'security/**'
+      - '*.lean'
+      - 'Model/**'
+      - 'Scheme/**'
+      - 'Statements/**'
+      - 'Proof/**'
+      - 'Tests/**'
+      - 'lean-toolchain'
+      - 'lakefile.*'
+      - 'lake-manifest.json'
+      - '.github/actions/setup-lean/**'
+      - '.github/workflows/security.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'security/**'
+      - '*.lean'
+      - 'Model/**'
+      - 'Scheme/**'
+      - 'Statements/**'
+      - 'Proof/**'
+      - 'Tests/**'
+      - 'lean-toolchain'
+      - 'lakefile.*'
+      - 'lake-manifest.json'
+      - '.github/actions/setup-lean/**'
+      - '.github/workflows/security.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  LEAN_NUM_THREADS: '8'
+
+jobs:
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-lean
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            .lake
+            security/.lake
+          key: security-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'security/lean-toolchain', 'security/lakefile.toml', 'security/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            security-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'security/lean-toolchain', 'security/lakefile.toml', 'security/lake-manifest.json') }}-
+      - name: Fetch pinned security Mathlib cache
+        working-directory: security
+        run: lake exe cache get
+      - name: Build security library and axiom/statement checks
+        working-directory: security
+        run: lake build DualCurveSecurity SecurityChecks

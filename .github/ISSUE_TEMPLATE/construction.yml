@@ -1,0 +1,43 @@
+name: Problem with the construction or a claim
+description: Report a counterexample, missing premise or gap in an argument
+title: '[Claim] '
+body:
+  - type: input
+    id: revision
+    attributes:
+      label: Revision and affected claim
+      description: Give the commit and theorem name or document section.
+    validations:
+      required: true
+  - type: input
+    id: variant
+    attributes:
+      label: Construction variant
+      description: For example SPEC v0.1 / V0, VSRC, or a precisely defined variant.
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game and assumptions
+      description: Name the security game and premises, or explain why not applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction or argument
+      description: Give fixed test inputs, exact commands and expected versus observed results, or a precise proof gap. Never include real secrets.
+    validations:
+      required: true
+  - type: dropdown
+    id: evidence
+    attributes:
+      label: Kind of evidence
+      options:
+        - Runtime observation
+        - Kernel-checked theorem concern
+        - Written argument concern
+        - Other or uncertain
+    validations:
+      required: true
