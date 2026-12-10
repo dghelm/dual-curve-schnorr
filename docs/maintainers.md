@@ -22,11 +22,9 @@ new source hashes or a manifest before publication.
 
 ## Publication boundary
 
-Until the parent carries out publication, the repository remains private research.
-Do not publish it, create a public remote,
-push, open PRs, post, contact the source author or quote provisional findings
-externally without explicit user authorization. Publication preparation is not
-authorization to change visibility or contact anyone.
+The repository is public. Lane agents still do not post elsewhere, contact the
+source author or other people, or announce results externally without explicit
+user authorization.
 
 The Git repository uses `main`; remote `origin` is
 `github.com/dghelm/dual-curve-schnorr`. Do not change the remote or the
@@ -71,9 +69,10 @@ anyone. User authorizations take precedence over these coordination defaults.
 
 ## After publication
 
-The user decided on 2026-12-10 to publish the repository as is. The parent
-handles publication; this does not authorize lane agents to change settings or
-visibility. After the repository is made public, nobody pushes to `main` directly:
+**The repository was made public on 2026-12-10.** `main` is protected: changes
+land only through PRs with the `core`, `reference` and `source-scan` checks
+passing, merges are squash-only, and the protection applies to administrators.
+Lane agents never change settings or visibility. Nobody pushes to `main` directly:
 
 - Every change goes through a pull request from a topic branch. Each PR is
   reviewed automatically, and review findings are addressed before merge.
@@ -85,3 +84,12 @@ visibility. After the repository is made public, nobody pushes to `main` directl
 - PR descriptions state the proof and test status of what they change and
   disclose AI assistance. Source handling follows the local-copy/public-link
   policy above.
+
+**Transition for running research lanes.** The Proof and Reference lanes started
+Stage 7.2 in the main checkout before publication. They may finish that stage
+there, still without committing. The parent integrates their verified results by
+creating a topic branch, committing, and opening and merging a PR. New lanes, and
+the existing lanes from their next stage on, work in their own worktrees.
+
+**Commit identity.** Commits use the GitHub no-reply address (repository-local
+`user.email`), not a personal email.
