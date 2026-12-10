@@ -1,5 +1,11 @@
 # Shared-challenge dual-curve Schnorr experiment
 
+**In response to [“Shorter combined secp256k1 & P-521 signatures”](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493) on Delving Bitcoin**, which closes:
+
+> If anyone has one of those newfangled “LLMs” I keep reading about in the newspaper, maybe they can use that to make some kind of “lean” proof that this construction is just as safe.
+
+This repository is that attempt: LLM agents (Claude and Codex) building a Lean formalization, with every claim labelled proved, tested, argued or open. The security proof is not finished yet; see the status table below.
+
 **Research artifact: not for production use and not quantum-safe.** This is an
 experimental Lean formalization and independent Python reference, not a protocol
 proposal or a signing library. **Unforgeability is not proved.**
