@@ -46,7 +46,7 @@ Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-10, against [SPEC
 - **Definitions** `q_1`, `q_2`, `q_c` bound the number of *distinct inputs* at which `H_1`, `H_2` and `H_c` are defined at the end of the experiment. That includes points defined by the adversary, by the signing oracle or its simulation (including programming), and by the final verification. All probability bounds use these counts.
 - **Evaluations** `Q_1`, `Q_2`, `Q_c ≥ q_1, q_2, q_c` count every oracle call, repeats included. Only the cost account (§4.5) uses them, because repeated queries cost table lookups without defining new points.
 - The forking index set is the set of **fresh, unprogrammed** `H_c` definitions. There are at most `q_c` of them, and each consumes one `ρ_t` (§4.1).
-- `q_S` bounds the signing queries.
+- `q_S` (written `Q_S` in §4) bounds the signing queries.
 
 The Lean interface should keep these three notions separate.
 
@@ -136,16 +136,62 @@ The fiber term is a joint probability, subtracted before any conditioning on for
 
 ## 4. Theorem A_i: leaked companion key ⇒ DL in 𝔾_i
 
-**Theorem A_i.** **[argued]** Let `A` be an adversary in game L_j with success probability `ε`, under the query bounds of §1. Then there is a DL_i solver `S`, running `A` twice, with
+**Theorem A_i.** **[argued]** Let `A` be an adversary in game L_j (Lean: `leakedExperiment P i`) with success probability `ε`. Suppose `A` makes at most `Q_S` signing queries and at most `Q^A_1`, `Q^A_2`, `Q^A_c` queries to `H_1`, `H_2`, `H_c` on every execution path. These are structural bounds on `A` alone. Write
 
 ```
-Adv^{DL_i}(S) ≥ acc · (acc/q_F − μ_i/M),        q_F ≤ q_c + 1 (selector slots, §3),
-acc ≥ ε − q_S·(1/n_i + q_i/(n_i − 1) + q_c/M) − q_i²/(2M) − q_i·q_c/M − 1/M.
+q_i := Q^A_i + Q_S + 1        (bounds H_i definitions: A, one per Sign, one in the final Verify)
+q_c := Q^A_c + Q_S + 1        (bounds H_c definitions, programmed points included)
+q_F := number of focus selector slots; q_F = Q^A_c suffices (§4.0, item 4)
+M   := 2^256,   μ_2 := 1,   μ_1 := 2,   n_i := the SPEC order of 𝔾_i
+δ_i := Q_S·(1/n_i + q_i/(n_i − 1) + q_c/M) + q_i(q_i − 1)/(2M) + q_i·q_c/M + 1/M
 ```
 
-**A_2** (P-521 survives) is the case `μ_2 = 1`. **A_1** (secp256k1 survives) is the case `μ_1 = 2`, and is the residue-aware extraction case.
+Then the solver `S_A` of §4.0 satisfies
 
-No hardness assumption on `𝔾_j` is used. The theorem needs `𝔾_j`'s algebra, honest independent key generation (N-X), samplers for `F_j^×`, and efficient group operations.
+```
+ε ≤ acc + δ_i                                   (T1: simulation and bad events)
+Adv^{DL_i}(S_A) ≥ acc · (acc/q_F − μ_i/M)        (T2 + T3: fork and extraction)
+```
+
+where `acc` is the selection probability of one unforked run of `𝒜_A` (§4.1). Subtraction is truncated at zero, as in VCVio's `ℝ≥0∞` statements.
+
+**A_2** (P-521 survives, Lean `side = .second`) is the case `μ_2 = 1`, where VCVio's fork bound applies without the residue correction. **A_1** (secp256k1 survives, Lean `side = .first`) is the case `μ_1 = 2`, and is the residue-aware extraction case.
+
+No hardness assumption on `𝔾_j` is used. The theorem needs `𝔾_j`'s algebra, honest independent key generation (N-X), samplers for `F_j^×`, and efficient group operations. In the Lean suite these are the explicit primality, cyclicity, encoding and sampler hypotheses.
+
+### 4.0 Statement shape for mechanization
+
+This is the decomposition the Proof lane plans for Stage 7.2. Each step names the written argument and the existing Lean pieces it relies on. **[argued]** throughout. The Lean column says only where a piece already exists.
+
+1. **Objects.**
+   - `𝒜_A : A_i → OracleComp Spec Out` is the forkable computation of §4.1. Its oracle spec has `unifSpec` and one **focus** index answering `Challenge` uniformly. A fresh, unprogrammed `H_c` miss queries focus. `H_1`/`H_2` misses and Sign-programmed values use `unifSpec`, so they are not focus occurrences. The tables are kept inside `𝒜_A`'s state.
+   - The selector `cf : Out → Option (Fin q_F)` returns the focus ordinal of `X*` when all final checks of §4.1 pass, and `none` otherwise.
+   - The solver `S_A(Y)` runs `contextFork 𝒜_A cf` on `Y`. On success with outputs `(R, s_i, e)` and `(R', s'_i, e')`, it returns `(φ_i(e) − φ_i(e'))^{-1}(s_i − s'_i)`, and otherwise `0`.
+2. **T1 (simulation and bad events): `ε ≤ acc + δ_i`.** This is a chain of game hops, each an equality or an identical-until-bad step.
+   - **H0.** `leakedExperiment` under `runtime` (`rom HashSpec ∅`).
+   - **H1.** Replace the built-in ROM with `𝒜_A`'s explicit tables, so `H_c` misses are answered by focus. This is equal in distribution (lazy sampling).
+   - **H2.** Embed `Y` as `P_i`. Equal, because the key distribution is uniform on `𝔾_i \ {O}` (`nonzeroActionEquiv`).
+   - **H3.** Replace honest signing by the §4.1 simulator, in three sub-hops. The total loss is at most `Q_S(1/n_i + q_i/(n_i − 1) + q_c/M)`.
+     - *H3a, restricted-response identity (equality).* Honest `(R_i, s_i)` with `k_i ← F_i^×` has the same distribution as `s_i` uniform on `F_i \ {c_i x_i}` with `R_i = s_i G_i − c_i P_i`. This is `response_uniform` / `nonzero_transcript`.
+     - *H3b, identity-abort coupling (loss `1/n_i` per query).* Sampling `s_i` from all of `F_i` and aborting on `R_i = O` differs from H3a only on the abort event, which has probability exactly `1/n_i` (`oneShotSimulator_abort`). `oneShotSimulator_mass` (each valid atom has mass `1/n_i`) describes the full-field sampler. Equality off the abort event comes from the coupling, not from that lemma alone.
+     - *H3c, freshness coupling (loss `q_i/(n_i − 1) + q_c/M` per query).* The two parts are `commitment_predictability`, with a union bound over at most `q_i` defined `H_i` inputs, and a fresh uniform `h_i` hitting one of at most `q_c` defined combiner inputs.
+   - **H4.** Count as success only the outputs selected by `cf`. The loss is at most `Pr[Coll_i] + Pr[Late_i] + Pr[Unq] ≤ q_i(q_i − 1)/(2M) + q_i q_c/M + 1/M`, plus zero for programmed `X*`, which is excluded by the no-programmed-forgery lemma under `¬Coll_i`.
+3. **T2 (fork): `frk ≥ acc(acc/q_F − μ_i/M)`.** This is Lemma F (§3). `le_prEvent_isSome_contextFork` gives `acc(acc/q_F − 1/M)`. For `i = 1`, subtract `Pr[J ≥ 1 ∧ e ≠ e' ∧ φ_1(e) = φ_1(e')] ≤ acc/M`, using `Cursor.prEvent_answer_completeOccurrence`: the second focused answer is uniform, and each residue class mod `n_1` has at most 2 raw preimages. For `i = 2`, `φ_2` is injective (`DCS.real_second_reduction_identity`), so this term is zero.
+4. **Selector slots.** `cf` only names adversary-issued focus occurrences, because the final-Verify miss is the excluded `Unq` case, and all of those precede the final Verify. There are at most `Q^A_c` of them.
+   - VCVio's `contextFork` takes `cf : Out → Option (Fin (qb focus + 1))` and requires `PathCfReachable`. Here `qb` is the selector's slot parameter, not the total focus-query bound.
+   - For `Q^A_c ≥ 1`, choose `qb focus = Q^A_c − 1`, so `q_F = Q^A_c`, and prove reachability: every selected ordinal is an actual adversary-issued focus occurrence.
+   - If `Q^A_c = 0`, `A` never queries `H_c`. Then `cf` is always `none` and `acc = 0`, and T1 gives `ε ≤ δ_i` directly. Alternatively, pad the selector to one slot and carry `q_F = 1`.
+   - Ordinals: §3's one-based `J = t` corresponds to `some ⟨t − 1⟩`, so `some 0` selects the first occurrence.
+5. **T3 (extraction): on fork success, `S_A` wins DL_i.**
+   - **Bridge lemma (new, required).** The focus spec hides hash inputs, cache hits and programming inside `𝒜_A`'s state, so the ordinary query log is not a `Fixing.Trace`. The Proof lane needs a correspondence theorem from `𝒜_A`'s state and path to a projected `Fixing.Trace`. It must record every `H_i` evaluation, repeats included, every combiner query with its `h_i` field, and every programming event. It must also prove two things: the selected focus occurrence is the first definition of `X*`, with answer `e`; and the projected traces are `Consistent`.
+   - **Common prefix.** Obtain the shared occurrence from `contextFork_success` or `contextForkWitness`. Then prove that the two branches' projected traces agree strictly before the selected combiner event. `contextFork_propertyTransfer` gives per-branch invariants (no bad event, `cf` holds) but does not expose prefix equality by itself.
+   - `Fixing.shared_prefix_fixes_commitment` then gives the same surviving inner input `u*` in both branches, hence the same `R'_i` (`Encoding` injectivity of `u_i`).
+   - Verification gives the two `ResponseRelation` facts, and fork success gives `φ_i(e) ≠ φ_i(e')`.
+   - `DCS.extract_secret` returns `x` with `x G_i = Y`.
+   - So `Pr[DL_i win] ≥ frk`.
+6. **Efficiency (§4.5).** `isQueryBoundP_contextFork` gives the oracle-query count `2N`. Group and field operations are counted separately: two runs, `O(Q_S)` scalar multiplications per run, and one inversion.
+
+**Not in this statement.** Bounds on running time beyond the query count, multi-user security, SUF, and tightness.
 
 ### 4.1 The algorithm 𝒜 to be forked
 
@@ -195,7 +241,7 @@ Hence `Pr[bad_sim] ≤ q_S · (1/n_i + q_i/(n_i − 1) + q_c/M)`, where the firs
 
 The events below concern the surviving index `i` only. Write `u* = u_i(R'_i, P_i, ctx*, m*)` for the inner input recomputed by the final Verify.
 
-- **`Coll_i`.** Two distinct `H_i` inputs have equal outputs. `Pr[Coll_i] ≤ q_i²/(2M)`.
+- **`Coll_i`.** Two distinct `H_i` inputs have equal outputs. The `t`-th fresh definition, whether adaptively chosen or not, collides with one of the earlier `t − 1` outputs with probability at most `(t − 1)/M`. Summing over at most `q_i` definitions gives `Pr[Coll_i] ≤ q_i(q_i − 1)/(2M)`.
 - **`Late_i`.** At the first evaluation of some new `H_i` input, the output equals the `h_i` component of an `H_c` point that was already defined at that time, whether queried or programmed. Each new `H_i` input is compared with at most `q_c` earlier combiner points, so `Pr[Late_i] ≤ q_i·q_c/M`. A repeated evaluation of an input already in the table is not a first evaluation, so `A` cannot trigger `Late_i` by placing a known digest in a combiner query and repeating the inner query. This corrects the round-2 review finding on security-model §7.2.
 - **`Unq`.** Verify accepts, and `X*` was first defined during the final Verify. In that case `e* = H_c(X*)` is a fresh uniform value that must equal bytes fixed beforehand, so `Pr[Unq] ≤ 1/M`.
 
@@ -207,7 +253,7 @@ Hence `acc = Pr[J ≥ 1] ≥ ε − Pr[bad_sim] − Pr[Coll_i] − Pr[Late_i] �
 
 ### 4.4 Forking and extraction
 
-Apply Lemma F to `𝒜` with `φ = φ_i` and `q_F` the number of focus slots, at most `q_c` (at most `q_c + 1` with VCVio's selector type). The instance distribution of `Y` is uniform on `𝔾_i \ {O}`, which is the DL_i instance distribution and also the honest key distribution.
+Apply Lemma F to `𝒜` with `φ = φ_i` and `q_F` the number of focus selector slots (§4.0, item 4). The instance distribution of `Y` is uniform on `𝔾_i \ {O}`, which is the DL_i instance distribution and also the honest key distribution.
 
 Suppose `Fork` succeeds. By the contextual fork, both runs share the whole execution prefix before the `J`-th focus occurrence: `x_j`, `A`'s choices and coins so far, every Sign answer so far, and all three tables as they stood. That occurrence is the first definition of `X*`, made by an adversary query (since `¬Unq`), and the second run asks the same query because the prefix is identical. Therefore:
 
@@ -239,7 +285,7 @@ Conditional on the prefix, the second completion is a fresh continuation. The un
 
 The proposed shape there was `ε'(ε'/q_h − 2^−256) − 2^−256` with `δ ≈ q_s q_h/2^256 + q_s/n_i + q_h²/2^256 + 2^−256`. Theorem A_i refines it in four ways:
 
-1. The simulation term is `q_S(q_i/(n_i − 1) + q_c/M)` rather than `q_s/n_i`. The `R_i`-freshness event is weighted by the number of defined `H_i` points.
+1. The simulation term is `q_S(1/n_i + q_i/(n_i − 1) + q_c/M)` rather than `q_s/n_i`: the identity abort plus the freshness terms. The `R_i`-freshness event is weighted by the number of defined `H_i` points.
 2. `Late_i` is bounded by `q_i q_c/M`, using the first-evaluation definition.
 3. The residue term is `μ_i/M` inside the fork bound, not a separate `2^−256` per fork.
 4. Proof-to-proof: §7.2 step 5 corresponds to Lemma F, and step 4 to the fixing lemma.
@@ -258,7 +304,7 @@ This follows from Theorem A_i for either `i`, since `Adv^EUF ≤ Adv^{L_j}` (§2
 
 ```
 Adv^{DL_i}(S) ≥ acc · (acc/q_F − μ_i/M),
-acc ≥ ε − q_S·(1/n_i + q_i/(n_i − 1) + q_c/M) − q_i²/(2M) − q_i·q_c/M − 1/M.
+ε ≤ acc + δ_i                (δ_i, q_i, q_c, q_F as in Theorem A_i)
 ```
 
 No term in `q_j` appears, and no hardness assumption on `𝔾_j` is used.
