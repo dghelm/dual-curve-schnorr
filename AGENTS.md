@@ -29,4 +29,13 @@ No `sorry`, `admit`, unchecked declarations, `native_decide` standing in for a p
 
 ## Version control
 
-Git repository (`main`) with remote `origin` = private `github.com/dghelm/dual-curve-schnorr`. Lane agents do not commit, push, branch, stash or rewrite history. The parent session commits and pushes only when the user asks. Do not change the remote or the repository's visibility. Files under `sources/` are kept byte-exact (`.gitattributes` disables line-ending conversion there).
+Git repository (`main`), remote `origin` = `github.com/dghelm/dual-curve-schnorr`. Do not change the remote or the repository's visibility.
+
+**Now (private, pre-publication).** Lane agents do not commit, push, branch, stash or rewrite history in the main checkout. The parent session commits reviewed results and pushes them to `main`.
+
+**After the repository is made public** (user decision, 2026-12-10), nobody pushes to `main` directly:
+
+- Every change goes through a pull request from a topic branch. Each PR is reviewed automatically, and the review findings are addressed before merge. PRs are **squash-merged**.
+- Agents each work in their own `git worktree` on their own branch, never in the shared main checkout. Lane file ownership (LANES.md) still applies, and one PR should normally stay within one lane's files.
+- The parent session merges after review. Agents open PRs but do not merge them.
+- PR descriptions state the proof and test status of what they change, and disclose AI assistance. Files under `sources/` are kept byte-exact (`.gitattributes` disables line-ending conversion there).
