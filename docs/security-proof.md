@@ -96,6 +96,21 @@ DL_i(S):                                   DL_i^{DL-O_j}(S):
 2. Keys and nonces are sampled from `F_i^×`. If the Lean games sample from `F_i`, the conditioning lemma of modeling decision 4 is needed.
 3. Verification compares **raw** `e` bytes. A Lean game that compares residues is a different game (§7, R5).
 
+**Lean correspondence (Stage 7.1, reviewed 2026-12-10).** The Proof lane's definitions in `security/DualCurveSecurity/` (`Parameters`, `Transcript`, `Scheme`, `Games`, `Accounting`) match this section. Lean names a game by the **surviving** index, `side = i`, so `leakedExperiment P .second` is L_1, the game of Theorem A_2. Likewise:
+
+| §2 | Lean |
+|---|---|
+| EUF-CMA | `eufExperiment` (VCVio `unforgeableExperiment`) |
+| L_j | `leakedExperiment side` |
+| K_j | `companionExperiment side` |
+| B_j | `brokenExperiment side` |
+| DL_i | `dlExperiment side` |
+| DL_i^{DL-O_j} | `relativeDLExperiment side` |
+| definitions and evaluations (§1) | `Accounting.definitions` and `Accounting.evaluations` |
+| selector slots `q_F` (§3) | `Accounting.selectorSlots qb = qb + 1` |
+
+One harmless difference: the VCVio signing log also records out-of-domain queries, which return `none`, whereas §2 adds only in-domain messages to `Q`. Verify rejects out-of-domain messages, so the winning probability is unchanged.
+
 ## 3. A residue-aware forking lemma
 
 **Replay schedule (agreed with the Proof lane, 2026-12-10).** This document uses the *contextual fork* of VCVio's `OracleComp.contextFork` (pinned at `f1e63c78`). Earlier drafts kept a whole auxiliary tape `ω` fixed and resampled only the `H_c` suffix. Both schedules support the bound below, but only the contextual fork is mechanized, so it is the one used here.
