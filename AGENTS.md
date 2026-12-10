@@ -1,12 +1,12 @@
 # Agent instructions: dual-curve-schnorr
 
-Experimental Lean formalization of the shared-challenge secp256k1/P-521 Schnorr construction from Delving Bitcoin #3493 ([captured post](sources/delving-3493/post.md)). Read [README.md](README.md), [LANES.md](LANES.md), [SPEC.md](SPEC.md) and the [charter](docs/charter.md) before working.
+Experimental Lean formalization of the shared-challenge secp256k1/P-521 Schnorr construction from [Delving Bitcoin #3493](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493). Read [README.md](README.md), [SPEC.md](SPEC.md), [RESULTS.md](RESULTS.md), [ASSUMPTIONS.md](ASSUMPTIONS.md) and the [charter](docs/charter.md) before working. [CONTRIBUTING.md](CONTRIBUTING.md) is the canonical contribution process.
+
+The current maintainer workflow is in [docs/maintainers.md](docs/maintainers.md).
 
 ## Self-contained repository
 
-This directory is intended to become a standalone repository. Do not link to, import or depend on files outside it. Copy needed material into `sources/` verbatim and record it in [sources/MANIFEST.md](sources/MANIFEST.md) with the original URL, retrieval date, revision and SHA-256. Otherwise, link to the original public URL. Do not commit absolute local paths.
-
-The repository is private research. Do not publish it, create a public remote, push, open PRs, post, contact the source author or quote provisional findings externally without explicit user authorization.
+Keep the repository self-contained. Do not link to, import or depend on files outside it. Copy needed material into `sources/` verbatim, only under terms permitting redistribution, and record it in [sources/MANIFEST.md](sources/MANIFEST.md) with the original URL, retrieval date, revision and SHA-256. Otherwise, link to the original public URL. Do not commit absolute local paths. Files under `sources/` retain their own terms and are kept byte-exact (`.gitattributes` disables line-ending conversion there).
 
 ## Research standards
 
@@ -24,18 +24,11 @@ No `sorry`, `admit`, unchecked declarations, `native_decide` standing in for a p
 
 - No real keys, wallet material, credentials or runtime-generated secrets. Test keys and nonces are small fixed fixtures.
 - Keep `.lake/`, build outputs and logs out of version control.
-- The build machine is shared. Build only this project, with at most 8 jobs, and run one heavy job at a time. Do not mutate other projects' toolchains or caches.
-- Before reporting completion, run `lake build` and the reference tests, and record exact commands and revisions in RESULTS.md.
+- The build machine is shared. Build only this project, with at most 8 jobs (`LEAN_NUM_THREADS=8`), and run one heavy job at a time. Do not mutate other projects' toolchains or caches.
+- Before reporting completion, run `lake build` and the reference tests, and record exact commands and revisions in RESULTS.md. If file ownership prevents updating that report, include the commands, revisions and outcomes in the PR for the report's maintainer to integrate.
 
 ## Version control
 
-Git repository (`main`), remote `origin` = `github.com/dghelm/dual-curve-schnorr`. Do not change the remote or the repository's visibility.
+Do not change the remote or the repository's visibility. Every change goes through a pull request from a topic branch; do not push directly to `main`. Each PR is reviewed automatically, and review findings are addressed before merge. PRs are **squash-merged** by a maintainer. Coding agents may open PRs within their authorization but do not merge them.
 
-**Now (private, pre-publication).** Lane agents do not commit, push, branch, stash or rewrite history in the main checkout. The parent session commits reviewed results and pushes them to `main`.
-
-**After the repository is made public** (user decision, 2026-12-10), nobody pushes to `main` directly:
-
-- Every change goes through a pull request from a topic branch. Each PR is reviewed automatically, and the review findings are addressed before merge. PRs are **squash-merged**.
-- Agents each work in their own `git worktree` on their own branch, never in the shared main checkout. Lane file ownership (LANES.md) still applies, and one PR should normally stay within one lane's files.
-- The parent session merges after review. Agents open PRs but do not merge them.
-- PR descriptions state the proof and test status of what they change, and disclose AI assistance. Files under `sources/` are kept byte-exact (`.gitattributes` disables line-ending conversion there).
+Work in your own `git worktree` on your own branch, never in a shared main checkout. Respect assigned file ownership and keep one change per PR. PR descriptions state the proof and test status of what they change, and disclose AI assistance. Follow CONTRIBUTING.md for the spec-change, source-addition and validation procedures.
