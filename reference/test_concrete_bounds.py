@@ -110,6 +110,16 @@ class TestComparators(unittest.TestCase):
 
 
 class TestFlat(unittest.TestCase):
+    def test_delta_flat_matches_lean_error(self):
+        # Lean Flat/Reduction/Error.lean: hashBudget qa qs = qa + qs + 1 and
+        # error n qa qs = qs * (1/n + hashBudget/(n-1)) + 1/2^256.
+        for i in (1, 2):
+            n = cb.ORDER[i]
+            for qa, qs in [(0, 0), (0, 9), (7, 2), (2**64, 2**40)]:
+                hb = qa + qs + 1
+                self.assertEqual(cb.delta_flat(i, qa, qs),
+                                 qs * (Fraction(1, n) + Fraction(hb, n - 1)) + Fraction(1, M))
+
     def test_delta_flat_formula(self):
         for i in (1, 2):
             n = cb.ORDER[i]
@@ -130,7 +140,7 @@ class TestFlat(unittest.TestCase):
             qh, qs = 2**lh, 2**ls
             adv = cb.generic_adv(2 * qh, cb.N2)
             r = {x.label: x for x in cb.rows(2, qh, qs)}
-            flat, single = r["VFLAT EUF and SUF [argued]"], r["P-521 Schnorr, 256-bit challenge"]
+            flat, single = r["VFLAT EUF and SUF [Lean]"], r["P-521 Schnorr, 256-bit challenge"]
             ef = cb.eps_upper(adv, flat.err, flat.q, flat.penalty)
             es = cb.eps_upper(adv, single.err, single.q, single.penalty)
             self.assertLess(abs(float(cb.log2(ef) - cb.log2(es))), 0.01)

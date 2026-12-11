@@ -91,7 +91,9 @@ def delta_strong(i: int, qa_i: int, qa_c: int, qa_j: int, qs: int) -> Fraction:
 
 
 def delta_flat(i: int, qa_f: int, qs: int) -> Fraction:
-    """VFLAT simulation error, [argued] (attacks-and-variants §9), not mechanized.
+    """VFLAT simulation error, [Lean]: `Flat.Reduction.error n qa qs`
+    (security/DualCurveSecurity/Flat/Reduction/Error.lean, PRs #35, #36), first
+    argued in attacks-and-variants §9.
 
     delta_flat_i = Q_S(1/n_i + q_f/(n_i-1)) + 1/M, q_f = qa_f + qs + 1: the
     identity abort, the programmed flat input already defined (it contains the
@@ -190,7 +192,7 @@ def rows(i: int, qh: int, qs: int) -> list[Row]:
             Fraction(MU[i], M), n),
         Row(f"dual SUF (all three)", delta_strong(i, qh, qh, qh, qs), qh,
             Fraction(MU[i], M), n),
-        Row("VFLAT EUF and SUF [argued]", delta_flat(i, qh, qs), qh,
+        Row("VFLAT EUF and SUF [Lean]", delta_flat(i, qh, qs), qh,
             Fraction(MU[i], M), n),
         Row("VSRC EUF and SUF [Lean]", delta_vsrc(i, qh, qs), qh,
             Fraction(MU[i], M), n),
