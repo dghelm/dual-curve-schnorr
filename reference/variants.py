@@ -24,6 +24,12 @@ Added 2026-12-11 (frozen before the experiments that use them):
             fixed-width integer and the reconstruction uses s_i mod n_i.
   VRESCMP   SPEC v0.1, but Verify step 6 compares residues (c_1, c_2) of the
             recomputed challenge with those of the transmitted e, not bytes.
+
+Added later on 2026-12-11, after Delving post 5 (frozen before the experiments):
+  VFLAT     SPEC v0.1 without inner digests: e = H_{SID||"/flat"}(ser_1 R_1 ||
+            ser_2 R_2 || ser_1 P_1 || ser_2 P_2 || M). Domain overhead 276 / 88.
+  VFLATSRC  post 5 read literally: e = SHA-256(ser_1 R_1 || ser_2 R_2 ||
+            ser_1 P_1 || ser_2 P_2 || m); no tag, ctx must be empty.
 """
 
 from __future__ import annotations
@@ -55,6 +61,12 @@ class Variant:
             h1 = dcs.sha256(g1.ser(R1) + g1.ser(P1) + M)
             h2 = dcs.sha256(g2.ser(R2) + g2.ser(P2) + M)
             return dcs.sha256(g1.ser(P1) + g2.ser(P2) + h1 + h2)
+        if self.kind == "flat":
+            M = dcs.message_block(ctx, msg)
+            return dcs.tagged_hash(suite.sid + b"/flat",
+                                   g1.ser(R1) + g2.ser(R2) + g1.ser(P1) + g2.ser(P2) + M)
+        if self.kind == "flatsrc":
+            return dcs.sha256(g1.ser(R1) + g2.ser(R2) + g1.ser(P1) + g2.ser(P2) + msg)
         if self.kind == "nokey":  # inner digests only; V0's keyed combiner is never evaluated
             h1, h2 = dcs.inner_digests(suite, R1, R2, P1, P2, ctx, msg)
             return dcs.tagged_hash(suite.tagc, h1 + h2)
@@ -64,6 +76,17 @@ class Variant:
         if self.kind == "trunc":
             return (int.from_bytes(e, "big") >> (256 - self.bits)).to_bytes(32, "big")
         return e  # v0, zrej, norange, rescmp
+
+    def no_context(self) -> bool:
+        return self.kind in ("src", "flatsrc")
+
+    def lengths_ok(self, suite, ctx_len: int, msg_len: int) -> bool:
+        """v0.1's domain; the flat variants use their own single-input overhead."""
+        if self.kind not in ("flat", "flatsrc"):
+            return dcs.input_lengths_ok(ctx_len, msg_len, suite)
+        overhead = 64 + 2 * (suite.g1.point_width + suite.g2.point_width) + 12
+        return (dcs.input_lengths_ok(ctx_len, msg_len)
+                and ctx_len + msg_len + overhead <= dcs.SHA256_MAX_INPUT)
 
     def residues(self, suite, e: bytes):
         return dcs.residues(suite, e)  # red: e < n_1 < n_2, so c_1 = c_2 = int(e)
@@ -83,12 +106,12 @@ class Variant:
     def sign(self, suite, x1, x2, k1, k2, ctx: bytes, msg: bytes):
         """Return the signature, or None if signing must refuse (incl. VZREJ c_i = 0)."""
         g1, g2 = suite.g1, suite.g2
-        if self.kind == "src" and ctx:
-            raise dcs.SigningError("VSRC has no context")
+        if self.no_context() and ctx:
+            raise dcs.SigningError(f"{self.name} has no context")
         for v, g in ((x1, g1), (k1, g1), (x2, g2), (k2, g2)):
             if not 1 <= v < g.n:
                 raise dcs.SigningError("scalar out of [1, n)")
-        if not dcs.input_lengths_ok(len(ctx), len(msg), suite):
+        if not self.lengths_ok(suite, len(ctx), len(msg)):
             raise dcs.SigningError("input length")
         P1, P2 = g1.mul(x1, g1.G), g2.mul(x2, g2.G)
         R1, R2 = g1.mul(k1, g1.G), g2.mul(k2, g2.G)
@@ -119,9 +142,9 @@ class Variant:
         P2 = g2.deser(P2b)
         if P2 is None:
             return "BadPublicKey2"
-        if self.kind == "src" and ctx:
+        if self.no_context() and ctx:
             return CONTEXT_UNSUPPORTED
-        if not dcs.input_lengths_ok(len(ctx), len(msg), suite):
+        if not self.lengths_ok(suite, len(ctx), len(msg)):
             return "BadInputLength"
         c1, c2 = self.residues(suite, e)
         R1 = g1.add(g1.mul(s1, g1.G), g1.neg(g1.mul(c1, P1)))
@@ -139,6 +162,26 @@ class Variant:
         return dcs.ACCEPT
 
 
+def sha256_blocks(n: int) -> int:
+    """SHA-256 compression calls for an n-byte input (FIPS 180-4 padding)."""
+    return (n + 9 + 63) // 64
+
+
+def challenge_blocks(kind: str, suite, ctx_len: int, msg_len: int) -> int:
+    """Compression calls to compute one challenge, given cached tag digests
+    SHA-256(tag): each tagged hash's 64-byte tag prefix block is counted, but the
+    one-block SHA-256(tag) computation itself is not (dcs.tagged_hash recomputes
+    it per call; a cached midstate after the prefix would save one more per hash)."""
+    w1, w2 = suite.g1.point_width, suite.g2.point_width
+    L = 12 + ctx_len + msg_len  # SPEC message block M
+    if kind == "v0":
+        return (sha256_blocks(64 + 2 * w1 + L) + sha256_blocks(64 + 2 * w2 + L)
+                + sha256_blocks(64 + w1 + w2 + 64))
+    if kind == "flat":
+        return sha256_blocks(64 + 2 * (w1 + w2) + L)
+    raise ValueError(kind)
+
+
 V0 = Variant("V0", "v0")
 VSRC = Variant("VSRC", "src")
 VNOKEY = Variant("VNOKEY", "nokey")
@@ -147,6 +190,8 @@ VZREJ = Variant("VZREJ", "zrej")
 VSHARED = Variant("VSHARED", "shared")
 VNORANGE = Variant("VNORANGE", "norange")
 VRESCMP = Variant("VRESCMP", "rescmp")
+VFLAT = Variant("VFLAT", "flat")
+VFLATSRC = Variant("VFLATSRC", "flatsrc")
 
 
 def VTRUNC(bits: int) -> Variant:
@@ -154,4 +199,4 @@ def VTRUNC(bits: int) -> Variant:
     return Variant(f"VTRUNC{bits}", "trunc", bits=bits)
 
 
-ALL_FIXED = (V0, VSRC, VNOKEY, VRED, VZREJ, VSHARED, VNORANGE, VRESCMP)
+ALL_FIXED = (V0, VSRC, VNOKEY, VRED, VZREJ, VSHARED, VNORANGE, VRESCMP, VFLAT, VFLATSRC)

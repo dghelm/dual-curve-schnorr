@@ -14,6 +14,7 @@ Change the inputs and the numbers change. The **comparison** between rows is the
 - **In the secp256k1-surviving direction the leading term of the bound is the same as for BIP340-style Schnorr.** At every budget below, the dominant term is the forking lemma's `√(q·Adv)`, and it is identical, to the precision shown, for the dual-curve signature and for a single secp256k1 Schnorr signature. Every new dual-curve term is at least 2⁹⁶ times smaller. **[dual rows: proved bound; single-curve rows: argued; all at hypothetical inputs]** Equal leading terms in two upper bounds compare the *reductions*; they do not prove the two schemes equally secure.
 - **In the P-521-surviving direction the dual-curve bound is weaker than single P-521 Schnorr, but only at the 2⁻¹²⁷ scale.** With 2⁶⁴ hash queries, the dual-curve bound is about `2^-127`, compared with about `2^-163.5` for P-521 Schnorr. The difference comes from birthday-type terms `(queries)²/2²⁵⁶` charged to the 256-bit **inner digests**. It does not come from the 32-byte challenge as such: P-521 Schnorr with a 256-bit challenge has the same `2^-163.5`. Whether those birthday terms reflect a real attack is **[open]** (O-2). The variant study found only the generic `t/2²⁵⁶` attack ([attacks-and-variants.md](attacks-and-variants.md) R1).
 - **The forking loss is the usual one.** A forger that succeeds with probability 1/2 using 2⁶⁴ hash queries yields a DL solver whose proved success is approximately `2^-66` (slightly below `ε²/q = 2^-66`; the tables round). The textbook Schnorr reduction gives the same value **[argued]**. Both reductions are loose in the same way: the square-root loss of the forking lemma.
+- **A flat challenge removes the birthday terms [argued].** [Post 5](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5) asks why the post nests `e = h(e_1, e_2)` instead of hashing everything once. VFLAT, frozen in [attacks-and-variants §2](attacks-and-variants.md#2-frozen-variants), does exactly that. Its argued simulation error has no inner-collision, late-preimage or SUF companion term ([§9 there](attacks-and-variants.md#9-the-flat-challenge-vflat-post-5)). With P-521 surviving, its bound at `qH = 2⁶⁴` is the forking term `2^-163.5`, the same as single P-521 Schnorr with a 256-bit challenge, against about `2^-127` for nested SPEC v0.1. In the secp256k1 direction nothing visible changes. VFLAT is not mechanized; its rows are **[argued]**.
 - **SUF costs one extra birthday term**, `q_j(q_j−1)/2²⁵⁷`, about `2^-129` at 2⁶⁴ queries. **[proved]**
 - **The secp256k1 residue penalty is not a dual-curve cost.** The fork term uses `2/2²⁵⁶` rather than `1/2²⁵⁶` because the 256-bit challenge is reduced mod `n₁`, so two challenges can share a residue. BIP340 also reduces a 256-bit hash mod `n`, so a byte-level forking analysis of BIP340 would pay the same `2/2²⁵⁶` **[argued]**.
 - **What the numbers do not cover:** O-7 for the broken-curve theorems (C), real curves (as opposed to abstract groups), SHA-256 (as opposed to a random oracle), implementation properties and quantum attackers. See §6.
@@ -26,6 +27,7 @@ Change the inputs and the numbers change. The **comparison** between rows is the
 | Fork shape: DL success `≥ a·(a/q − μᵢ/M)₊`, with `a = (ε − δ)₊`, `q = Qᶜ_A`, `μ₁ = 2`, `μ₂ = 1` | A, B, C and SUF theorems (`_queries` forms) | **[proved]** in abstract groups and the classical ROM. C and SUF-B are relative to the companion-DL oracle (O-7) |
 | Inversion to an upper bound `ε ≤ δ + (qμ/M + √((qμ/M)² + 4q·Adv))/2` | algebra in `reference/concrete_bounds.py` | elementary, not mechanized. A test checks that it is the exact inverse |
 | `Adv^{DL_i}(t) = t²/nᵢ`, with solver time `t = 2·qH` | generic-group lower bound (Shoup), used as a hypothesis | **hypothesis**, not a fact about the real curves. Solver running time is not mechanized; only draw counts are |
+| VFLAT rows: `δ_flat,i = Q_S(1/nᵢ + q_f/(nᵢ−1)) + 1/M`, same fork term as SPEC v0.1 | [attacks-and-variants §9](attacks-and-variants.md#9-the-flat-challenge-vflat-post-5) | **[argued]**, not mechanized |
 | Single-curve Schnorr rows | textbook forking reduction (Pointcheval–Stern, Bellare–Neven shape) | **[argued]**, written from memory with representative constants |
 
 **The A/B/C/SUF rows share one formula.** For a fixed surviving curve, A, B and C have the same `δᵢ` and the same fork term. They differ only in the DL assumption at the end: ordinary `DLᵢ` for A and B, `DLᵢ` relative to the companion-DL oracle for C. The SUF versions add the companion term. So one row per curve covers A, B and C, and one row covers their SUF versions. Under O-7, C is read with the same `Adv` hypothesis.
@@ -55,22 +57,26 @@ Columns: the forking term `√(q·Adv)`, the fork penalty `q·μ/M` (or `q/h`), 
 |---|---|---|---|---|---|---|
 | 2^40, 2^30 | dual EUF (A1, B1, C1) | 2^-67.0 | 2^-215.0 | 2^-175.4 | 2^-67.0 | 67.0 |
 | 2^40, 2^30 | dual SUF (all three) | 2^-67.0 | 2^-215.0 | 2^-175.0 | 2^-67.0 | 67.0 |
+| 2^40, 2^30 | VFLAT EUF and SUF [argued] | 2^-67.0 | 2^-215.0 | 2^-186.0 | 2^-67.0 | 67.0 |
 | 2^40, 2^30 | BIP340-style, hash mod n (byte level) | 2^-67.0 | 2^-215.0 | 2^-185.0 | 2^-67.0 | 67.0 |
 | 2^40, 2^30 | textbook Schnorr on secp256k1, H -> Z_n | 2^-67.0 | 2^-216.0 | 2^-186.0 | 2^-67.0 | 67.0 |
 | 2^40, 2^40 | dual EUF (A1, B1, C1) | 2^-67.0 | 2^-215.0 | 2^-172.7 | 2^-67.0 | 67.0 |
 | 2^40, 2^40 | dual SUF (all three) | 2^-67.0 | 2^-215.0 | 2^-172.4 | 2^-67.0 | 67.0 |
+| 2^40, 2^40 | VFLAT EUF and SUF [argued] | 2^-67.0 | 2^-215.0 | 2^-175.0 | 2^-67.0 | 67.0 |
 | 2^40, 2^40 | BIP340-style, hash mod n (byte level) | 2^-67.0 | 2^-215.0 | 2^-174.0 | 2^-67.0 | 67.0 |
 | 2^40, 2^40 | textbook Schnorr on secp256k1, H -> Z_n | 2^-67.0 | 2^-216.0 | 2^-175.0 | 2^-67.0 | 67.0 |
 | 2^64, 2^30 | dual EUF (A1, B1, C1) | 2^-31.0 | 2^-191.0 | 2^-127.4 | 2^-31.0 | 31.0 |
 | 2^64, 2^30 | dual SUF (all three) | 2^-31.0 | 2^-191.0 | 2^-127.0 | 2^-31.0 | 31.0 |
+| 2^64, 2^30 | VFLAT EUF and SUF [argued] | 2^-31.0 | 2^-191.0 | 2^-162.0 | 2^-31.0 | 31.0 |
 | 2^64, 2^30 | BIP340-style, hash mod n (byte level) | 2^-31.0 | 2^-191.0 | 2^-161.0 | 2^-31.0 | 31.0 |
 | 2^64, 2^30 | textbook Schnorr on secp256k1, H -> Z_n | 2^-31.0 | 2^-192.0 | 2^-162.0 | 2^-31.0 | 31.0 |
 | 2^64, 2^40 | dual EUF (A1, B1, C1) | 2^-31.0 | 2^-191.0 | 2^-127.4 | 2^-31.0 | 31.0 |
 | 2^64, 2^40 | dual SUF (all three) | 2^-31.0 | 2^-191.0 | 2^-127.0 | 2^-31.0 | 31.0 |
+| 2^64, 2^40 | VFLAT EUF and SUF [argued] | 2^-31.0 | 2^-191.0 | 2^-152.0 | 2^-31.0 | 31.0 |
 | 2^64, 2^40 | BIP340-style, hash mod n (byte level) | 2^-31.0 | 2^-191.0 | 2^-151.0 | 2^-31.0 | 31.0 |
 | 2^64, 2^40 | textbook Schnorr on secp256k1, H -> Z_n | 2^-31.0 | 2^-192.0 | 2^-152.0 | 2^-31.0 | 31.0 |
 
-**Reading.** All four rows agree in the (rounded) ε column at every budget. The forking term `√(q·Adv)` dominates, and it is the same expression for BIP340 and for the dual-curve signature. The dual-curve `δ₁` is larger than BIP340's (`2^-127` against `2^-161` to `2^-151` at `qH = 2⁶⁴`), but both lie far below the forking term. The `2^-31` at `qH = 2⁶⁴` is the familiar looseness of forking-lemma proofs for Schnorr, not an attack: the best known attack on either signature is still a discrete log in secp256k1.
+**Reading.** All five rows agree in the (rounded) ε column at every budget. The forking term `√(q·Adv)` dominates, and it is the same expression for BIP340 and for the dual-curve signature. The dual-curve `δ₁` is larger than BIP340's (`2^-127` against `2^-161` to `2^-151` at `qH = 2⁶⁴`), but both lie far below the forking term. The `2^-31` at `qH = 2⁶⁴` is the familiar looseness of forking-lemma proofs for Schnorr, not an attack: the best known attack on either signature is still a discrete log in secp256k1.
 
 ### 3.2 P-521 survives (secp256k1 leaked, attacker-chosen or broken)
 
@@ -79,22 +85,27 @@ Columns: the forking term `√(q·Adv)`, the fork penalty `q·μ/M` (or `q/h`), 
 |---|---|---|---|---|---|---|
 | 2^40, 2^30 | dual EUF (A2, B2, C2) | 2^-199.5 | 2^-216.0 | 2^-175.4 | 2^-175.4 | 175.4 |
 | 2^40, 2^30 | dual SUF (all three) | 2^-199.5 | 2^-216.0 | 2^-175.0 | 2^-175.0 | 175.0 |
+| 2^40, 2^30 | VFLAT EUF and SUF [argued] | 2^-199.5 | 2^-216.0 | 2^-256.0 | 2^-199.5 | 199.5 |
 | 2^40, 2^30 | P-521 Schnorr, 256-bit challenge | 2^-199.5 | 2^-216.0 | 2^-256.0 | 2^-199.5 | 199.5 |
 | 2^40, 2^30 | textbook Schnorr on P-521, H -> Z_n | 2^-199.5 | 2^-481.0 | 2^-451.0 | 2^-199.5 | 199.5 |
 | 2^40, 2^40 | dual EUF (A2, B2, C2) | 2^-199.5 | 2^-216.0 | 2^-173.0 | 2^-173.0 | 173.0 |
 | 2^40, 2^40 | dual SUF (all three) | 2^-199.5 | 2^-216.0 | 2^-172.7 | 2^-172.7 | 172.7 |
+| 2^40, 2^40 | VFLAT EUF and SUF [argued] | 2^-199.5 | 2^-216.0 | 2^-256.0 | 2^-199.5 | 199.5 |
 | 2^40, 2^40 | P-521 Schnorr, 256-bit challenge | 2^-199.5 | 2^-216.0 | 2^-256.0 | 2^-199.5 | 199.5 |
 | 2^40, 2^40 | textbook Schnorr on P-521, H -> Z_n | 2^-199.5 | 2^-481.0 | 2^-440.0 | 2^-199.5 | 199.5 |
 | 2^64, 2^30 | dual EUF (A2, B2, C2) | 2^-163.5 | 2^-192.0 | 2^-127.4 | 2^-127.4 | 127.4 |
 | 2^64, 2^30 | dual SUF (all three) | 2^-163.5 | 2^-192.0 | 2^-127.0 | 2^-127.0 | 127.0 |
+| 2^64, 2^30 | VFLAT EUF and SUF [argued] | 2^-163.5 | 2^-192.0 | 2^-256.0 | 2^-163.5 | 163.5 |
 | 2^64, 2^30 | P-521 Schnorr, 256-bit challenge | 2^-163.5 | 2^-192.0 | 2^-256.0 | 2^-163.5 | 163.5 |
 | 2^64, 2^30 | textbook Schnorr on P-521, H -> Z_n | 2^-163.5 | 2^-457.0 | 2^-427.0 | 2^-163.5 | 163.5 |
 | 2^64, 2^40 | dual EUF (A2, B2, C2) | 2^-163.5 | 2^-192.0 | 2^-127.4 | 2^-127.4 | 127.4 |
 | 2^64, 2^40 | dual SUF (all three) | 2^-163.5 | 2^-192.0 | 2^-127.0 | 2^-127.0 | 127.0 |
+| 2^64, 2^40 | VFLAT EUF and SUF [argued] | 2^-163.5 | 2^-192.0 | 2^-256.0 | 2^-163.5 | 163.5 |
 | 2^64, 2^40 | P-521 Schnorr, 256-bit challenge | 2^-163.5 | 2^-192.0 | 2^-256.0 | 2^-163.5 | 163.5 |
 | 2^64, 2^40 | textbook Schnorr on P-521, H -> Z_n | 2^-163.5 | 2^-457.0 | 2^-417.0 | 2^-163.5 | 163.5 |
 
 **Reading.**
+- **VFLAT** has the same bound as P-521 Schnorr with a 256-bit challenge at every budget. Its δ is `Q_S(1/n₂ + q_f/(n₂−1)) + 1/2²⁵⁶`, with no term of order `q²/2²⁵⁶`. **[argued]**
 - Single P-521 Schnorr is limited only by its forking term (`2^-163.5` at `qH = 2⁶⁴`).
 - **The 32-byte challenge alone costs nothing visible.** The "P-521 Schnorr, 256-bit challenge" row, a thought experiment, adds a fork penalty `q/2²⁵⁶ = 2^-192` and an unqueried-challenge term `2^-256`. Both are below the forking term.
 - The dual-curve bound is dominated by `δ₂`, specifically by the inner-collision term `q₂(q₂−1)/2M` and the late-preimage term `q₂q_c/M`, about `2^-127.4` together at `qH = 2⁶⁴` and about `2^-175` at `qH = 2⁴⁰`. These come from the 256-bit inner digest `h₂`: the proof must rule out two different P-521 commitments with the same inner digest. **[proved bound]**. Whether a real attack achieves `q²/2²⁵⁶` is **[open]**: R1 found only `q/2²⁵⁶`.
@@ -158,7 +169,7 @@ Here the reduction is read forwards. Take a forger that succeeds with probabilit
 
 ## 5. What it means
 
-- **One curve survives, classical adversary, abstract groups and ROM:** the dual-curve signature's proved bound matches single Schnorr on the surviving curve, apart from terms of order `(queries)²/2²⁵⁶`. In the secp256k1 direction those terms are invisible under the forking term. In the P-521 direction they are what limits the bound, at about `2^-127` for `2⁶⁴` queries. A single P-521 signature has no such terms. The cost of the compact 32-byte shared challenge and the 32-byte inner digests is therefore "128-bit-scale birthday terms", not a weaker forking reduction.
+- **One curve survives, classical adversary, abstract groups and ROM:** the dual-curve signature's proved bound matches single Schnorr on the surviving curve, apart from terms of order `(queries)²/2²⁵⁶`. In the secp256k1 direction those terms are invisible under the forking term. In the P-521 direction they are what limits the bound, at about `2^-127` for `2⁶⁴` queries. A single P-521 signature has no such terms. The cost of the compact 32-byte shared challenge and the 32-byte inner digests is therefore "128-bit-scale birthday terms", not a weaker forking reduction. The flat variant VFLAT, with the same 130-byte signature, avoids those terms in its argued bound. So they are a cost of nesting, not of the shared challenge. **[argued]**
 - **Compared with BIP340, in the secp256k1 direction the dual-curve reduction has the same leading forking term at the tabulated budgets, with a larger additive simulation error** (about `2^-127.4` against `2^-151` at `qH = 2⁶⁴`, `qS = 2⁴⁰`; rounding hides the difference in the ε column). The standard forking reduction for BIP340 has the same square-root loss, and at byte level the same `2/2²⁵⁶` residue effect **[argued]**. This compares upper bounds from two proofs. It does not show the schemes are equally secure, since neither bound is tight.
 
 ## 6. O-7 in practice, and what is not covered
