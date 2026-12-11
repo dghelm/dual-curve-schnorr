@@ -23,6 +23,8 @@ public import DualCurveSecurity.Flat.Reduction.All
 public import DualCurveSecurity.Flat.Strong.All
 public import DualCurveSecurity.Flat.Broken.All
 
+public import DualCurveSecurity.FlatSource.All
+
 /-! Stages 7.2–7.5 cover EUF-CMA and SUF-CMA for SPEC v0.1.
 The leaked-key and adversarial-companion games
 reduce to ordinary surviving DL. The broken-group games reduce to DL_i relative
