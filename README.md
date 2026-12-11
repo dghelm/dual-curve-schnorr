@@ -24,14 +24,14 @@ This candidate is not a byte-for-byte implementation of an upstream standard.
 
 ## Evidence and limits
 
-Status as of 2026-12-10, SPEC v0.1. [RESULTS.md](RESULTS.md) records exact
+Status as of 2026-12-11, SPEC v0.1. [RESULTS.md](RESULTS.md) records exact
 statements, checks and remaining work; [ASSUMPTIONS.md](ASSUMPTIONS.md)
 inventories their hypotheses.
 
 | Status | What the evidence supports | Details |
 |---|---|---|
 | **Proved** | Honest correctness, codec round trips/canonical acceptance, byte/algebraic correspondence and special-soundness extraction over abstract interfaces. Extraction requires externally supplied challenges with nonzero residue differences. | [Kernel-checked statements](RESULTS.md#kernel-checked-statements) |
-| **Proved, security groundwork** | Security games (EUF-CMA, leaked, adversarial-companion and broken-curve variants) in VCVio's random-oracle framework, an exact adapter to the SPEC v0.1 construction, and the residue-aware forking lemma (Lemma F) with its exact secp256k1 penalty `2/2^256`. **A₁ and A₂** reduce forgery with either companion secret leaked to ordinary discrete log in the surviving group. Both scalar-order primalities are kernel-checked. See [Progress](#progress). | [Stage 7.1](security/STAGE71.md), [Lemma F](security/DualCurveSecurity/ResidueFork.lean) |
+| **Proved, security reductions** | In the classical random-oracle model, A₁/A₂ (leaked companion key) and B₁/B₂ (attacker-chosen companion key) reduce forgery to ordinary discrete log in the surviving group. C₁/C₂ (broken companion group) reduce forgery to DL_i relative to the companion-DL oracle (O-7, [open]). Lean also checks the SPEC v0.1 game adapter, Lemma F’s secp256k1 fork penalty and both scalar-order primalities. | [Bounds and audits](RESULTS.md#milestone-7-progress), [game adapter](security/STAGE71.md) |
 | **Tested** | Independent Python real-curve/toy vectors, known answers and expected rejections; Lean toy execution and real-suite envelope/codec/reduction checks. Runtime checks are separate from theorems. | [Executed checks](RESULTS.md#executed-checks), [reference](reference/README.md) |
 | **Argued** | Written game definitions, a residue-aware forking argument and a leaked-companion-key reduction; variant/attack experiments on stated inputs. These do not establish the hybrid claim. | [Security model](docs/security-model.md), [written proofs and experiments](docs/security-proof.md) |
 | **Open** | Unforgeability, including the one-curve-broken goal and its assumptions; adequacy of the 32-byte shared challenge. | [SPEC §9](SPEC.md#9-open-decisions), [milestone 7](docs/milestone-7-security-proofs.md) |
@@ -45,7 +45,7 @@ discrete logarithms and no security.
 
 ## Progress
 
-Updated through Theorems A₁ and A₂ and the scalar-order certificates. Checked items are on `main` and pass CI.
+Updated through Stage 7.4. The checked Lean results below apply to the abstract games.
 
 **Construction and correctness**
 
@@ -62,8 +62,8 @@ Updated through Theorems A₁ and A₂ and the scalar-order certificates. Checke
 - [x] Lean proves the secp256k1 and P-521 scalar orders prime. [Lucas certificates](security/DualCurveSecurity/OrderPrimality.lean)
 - [x] **Lean: Theorem A₂.** With the secp256k1 key leaked, a forger yields P-521 discrete logs, with the exact written loss `δ₂` and a forking-lemma bound ([details](RESULTS.md)).
 - [x] **Lean proves Theorem A₁.** With the P-521 key leaked, a forger yields secp256k1 discrete logs with simulation error `δ₁` and Lemma F’s residue penalty `2/2^256`. [Checked bound](security/STAGE72-A1.md)
-- [ ] Lean: Theorems B₁/B₂ (attacker-chosen companion key)
-- [ ] Lean: the broken-curve oracle game C_i (needs [assumption O-7](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs))
+- [x] **Lean proves B₂ and B₁.** With the companion secret leaked and the companion verification key chosen by the attacker, a forger yields ordinary DL in the surviving group. [Companion-game bounds](security/DualCurveSecurity/Companion/REPORT.md)
+- [x] **Lean proves C₂ and C₁.** With the companion group broken, the reduction is to DL_i relative to the companion-DL oracle (O-7, [open]). The solver forwards companion-DL queries. [Checked bounds](RESULTS.md#milestone-7-progress)
 
 **Out of scope for now:** real curve arithmetic in Lean, a SHA-256 refinement proof, concrete bit security, constant time, nonce generation, and anything quantum.
 

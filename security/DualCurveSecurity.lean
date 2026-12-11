@@ -12,8 +12,9 @@ public import DualCurveSecurity.FailureAccumulation
 
 public import DualCurveSecurity.SecondCorollariesCertified
 public import DualCurveSecurity.FirstCorollariesCertified
+public import DualCurveSecurity.Companion.All
+public import DualCurveSecurity.Broken.All
 
-/-! Stage 7.2: the SPEC v0.1 L₁ and L₂ games reduce to ordinary surviving
-DL with explicit simulation/fixing error and contextual replay. See STAGE72.md
-and STAGE72-A1.md for
-hypotheses, the resource account, review and integration evidence. -/
+/-! Stages 7.2–7.4 of SPEC v0.1. The leaked-key and adversarial-companion games
+reduce to ordinary surviving DL. The broken-group games reduce to DL_i relative
+to the companion-DL oracle (O-7, [open]). -/

@@ -1,6 +1,6 @@
 # Results
 
-**As of 2026-12-10, SPEC v0.1.** Milestones 2–5 of the [charter](docs/charter.md) are complete: a typed executable construction, honest correctness, codec correspondence, special soundness, and the expected-rejection checks. **Both leaked-key reductions are kernel-checked.** A₁ recovers secp256k1 discrete logs when the P-521 key is leaked. A₂ recovers P-521 discrete logs when the secp256k1 key is leaked. Both bounds use the classical random-oracle model over abstract groups. The attacker-chosen companion key and broken-group oracle cases remain open. That is [milestone 7](docs/milestone-7-security-proofs.md). Its Stage 7.0 feasibility gate passed (GO), and its written proofs and attack analysis are drafted. See *Milestone 7 progress* below.
+**As of 2026-12-11, SPEC v0.1.** Milestones 2–5 cover the executable construction, honest correctness, codec correspondence, special soundness and expected-rejection checks. **Lean now checks all six reductions in Stages 7.2–7.4** over abstract groups in the classical random-oracle model. A₁/A₂ handle a leaked companion key and B₁/B₂ allow the attacker to choose the companion verification key. Both families reduce forgery to ordinary discrete log in the surviving group. C₁/C₂ handle a broken companion group and reduce forgery to DL_i relative to the companion-DL oracle (O-7, [open]). [Milestone 7 progress](#milestone-7-progress)
 
 The parent re-ran the build, the checks and the tests independently. The lane reports have the details: [Proof/Implementation.md](Proof/Implementation.md) (Lean) and [reference/README.md](reference/README.md) (Python).
 
@@ -47,7 +47,7 @@ Runtime tests and kernel-checked statements are separate evidence. The Lean SHA-
 
 From [docs/security-model.md](docs/security-model.md) (draft, every claim labelled):
 
-- **Hybrid claim** (unforgeable while either curve survives): **open**. A forking-reduction sketch exists [argued], with its gaps listed. It assumes discrete log in the surviving group stays hard even for an adversary that can take discrete logs in the broken group (SPEC O-7), which is unproved.
+- **Hybrid claim** (unforgeable while either curve survives) is **open** for the real curves. C₁ and C₂ give kernel-checked reductions to DL_i relative to the companion-DL oracle (O-7, [open]). Whether the surviving discrete log remains hard with access to that oracle is an assumption.
 - **O-1, the 32-byte challenge:** no attack found. With P-521 surviving, challenge guessing costs about 2^256, against discrete log at about 2^260 [argued].
 - **Comparison baseline:** two concatenated independent signatures meet the one-curve-broken game only if each signature covers both public keys [argued].
 
@@ -88,7 +88,23 @@ From [docs/security-model.md](docs/security-model.md) (draft, every claim labell
 - `FirstReduction.theorem_A₁_queries_certified` applies to game L₂. The adversary receives the honest P-521 secret, and ε is its forgery probability. For a positive combiner-query bound `Qᶜ_A`, put `a = (ε − δ₁)₊`. The explicit solver wins the ordinary secp256k1 DL experiment with probability at least `a·(a/Qᶜ_A − 2/M)₊`. The fork penalty is `2/2^256` because each secp256k1 residue has at most two raw challenges.
 - `error₁` is `δ₁ = Q_S(1/n₁ + q₁/(n₁−1) + q_c/M) + q₁(q₁−1)/(2M) + q₁q_c/M + 1/M`, with `q₁ = Q¹_A+Q_S+1`, `q_c = Qᶜ_A+Q_S+1`, and `M = 2^256`. The structural bounds count adversarial H₁, combiner and signing queries.
 - `theorem_A₁_zero_queries_certified` gives `ε ≤ δ₁` for `Qᶜ_A = 0`. `theorem_A₁_with_budget_certified` bounds the solver by `2(7N+6)` bounded integer draws, including failed branches, when the adversary makes at most `N` primitive queries including private draws.
-- Both directions use ordinary DL in the surviving group, independent nonzero honest keys, abstract groups with generator and encoding laws, and three independent classical random oracles. The attacker-chosen key and broken-group oracle reductions, SUF-CMA, concrete curve correctness, bit security and quantum security remain open or out of scope.
+- Both directions use ordinary DL in the surviving group, independent nonzero honest keys, abstract groups with generator and encoding laws, and three independent classical random oracles.
+
+**Theorems B₂ and B₁, kernel-checked.** In game Kⱼ the adversary receives the companion secret and can request signatures under the honest pair. It returns a companion key, message and signature. Verification uses the returned key. A valid forgery wins if that key changed or the message is fresh. [Stage 7.3 report](security/DualCurveSecurity/Companion/REPORT.md)
+
+- `Companion.Second.theorem_B₂_queries_certified` (K₁, P-521 survives) and `Companion.First.theorem_B₁_queries_certified` (K₂, secp256k1 survives) give ordinary DL solvers for the surviving group. If ε is the game advantage, `a = (ε − δᵢ)₊` and the adversarial combiner budget `Qᶜ_A > 0`, success is at least `a · (a/Qᶜ_A − μᵢ/M)₊`. With zero combiner queries, `ε ≤ δᵢ`.
+- For both Bᵢ and Cᵢ, let `M = 2^256`, `qᵢ = Qⁱ_A + Q_S + 1` and `q_c = Qᶜ_A + Q_S + 1`. The simulation error is `δᵢ = Q_S(1/nᵢ + qᵢ/(nᵢ−1) + q_c/M) + qᵢ(qᵢ−1)/(2M) + qᵢ q_c/M + 1/M`. The fork penalties are `μ₂/M = 1/2^256` for P-521 and `μ₁/M = 2/2^256` for secp256k1, where Lemma F accounts for distinct raw challenges with the same residue.
+- Given a bound N on total adversary queries including private draws, each B solver uses at most `2(7N+6)` bounded integer draws, including failed replay branches. The Stage 7.3 audit covered 2,637 roots and 42,788 type/value dependencies, with only `propext`, `Classical.choice` and `Quot.sound`.
+
+**Theorems C₂ and C₁, kernel-checked.** In game Bⱼ the adversary also gets an oracle for arbitrary companion-group discrete logs. The reduction is to **DL_i relative to the companion-DL oracle (O-7, [open])**. [C₂ statements](security/DualCurveSecurity/Broken/SecondTheorem.lean), [C₁ statements](security/DualCurveSecurity/Broken/FirstTheorem.lean)
+
+- `Broken.Second.theorem_C₂_queries_certified` (B₁, P-521 survives) and `Broken.First.theorem_C₁_queries_certified` (B₂, secp256k1 survives) give the same lower bound `a · (a/Qᶜ_A − μᵢ/M)₊` in `relativeDLExperiment`, with ε measured in `brokenExperiment`. The solvers forward companion-DL calls during the first run and replay. C₁ filters for distinct residues modulo n₁ before extraction. With zero combiner queries, `ε ≤ δᵢ`.
+- The certified budget corollaries give at most `2(7N+6)` primitive draws and `2qO` companion-DL calls if N bounds all adversary queries and qO bounds its companion-DL queries. The probability inequality itself is independent of qO.
+- All twelve B and C query, zero-query and budget corollaries discharge both order-primality facts. The bounds count oracle calls. Running time, concrete curve and codec correspondence, concrete bit security and quantum security are outside these results. O-7 remains open for the real curves.
+
+**Integration audit for B₂/B₁ and C₂/C₁.** The security umbrella imports both theorem families. The central audit traversed **2,749 roots and 42,911 type/value dependencies** and found exactly `{propext, Classical.choice, Quot.sound}`. The runtime inventory counted 64 `extern` and 26 `implemented_by` attributes. The separate C check covered 121 declaration roots, including private helpers. [Central audit](security/AxiomsCheck.lean), [C checks](security/DualCurveSecurity/Broken/Checks.lean)
+
+Validation used the rebased proof `3c85839` on `9b5cae4` with the umbrella imports in this revision, Lean 4.36.0 and warm caches. From `security/`, with `LEAN_NUM_THREADS=8` and the shared build lock, `lake build DualCurveSecurity SecurityChecks` passed (8,379 jobs including cache hits, 7.35 s) and `lake env lean AxiomsCheck.lean` passed (5.10 s). The root `lake build` passed (6,408 jobs, 3.34 s). The 54 reference tests, both vector checks, the source scan of 217 Lean files and all four scanner tests passed.
 
 **Lemma F, kernel-checked** (PR #7, [ResidueFork.lean](security/DualCurveSecurity/ResidueFork.lean); Codex review approved).
 
@@ -96,7 +112,7 @@ From [docs/security-model.md](docs/security-model.md) (draft, every claim labell
 - `secp256k1_fiber_le_two`: each secp256k1 residue has at most two 32-byte challenges, so `μ/M = 2/2^256` (`le_prEvent_secp256k1_residueFork`).
 - The fork probability bound uses VCVio's `PathCfReachable` hypothesis, which `FirstReduction.main_pathCfReachable` discharges for the A₁ solver. The axiom audit covers all declarations in the module.
 
-**Written proofs and attacks** ([docs/security-proof.md](docs/security-proof.md); Codex review APPROVED after 4 rounds). This paragraph summarizes the **[argued]** evidence. The kernel-checked counterparts for Lemma F and the leaked-key games appear above.
+**Written proofs and attacks** ([docs/security-proof.md](docs/security-proof.md); Codex review APPROVED after 4 rounds). This paragraph summarizes the **[argued]** evidence. The kernel-checked counterparts for Lemma F and the leaked-key, adversarial-companion and broken-companion games appear above.
 
 - Game definitions EUF-CMA, L_j, K_j, B_j and the relativized DL experiments, for Stage 7.1.
 - A residue-aware forking lemma ("Lemma F"), which replaces VCVio's every-distinct-challenge special soundness for secp256k1.
@@ -127,7 +143,7 @@ The integration was validated on base `9f1fe9faecd046649938f78d413f0a8cc0e27d28`
 
 ## Not done
 
-- Attacker-chosen companion key, broken-group oracle and strong-unforgeability reductions (milestone 7).
+- Strong-unforgeability reductions and the real-curve hardness assumption O-7.
 - Real secp256k1/P-521 arithmetic in Lean.
 - A SHA-256 refinement proof.
 - Concrete security, constant time, nonce generation.
