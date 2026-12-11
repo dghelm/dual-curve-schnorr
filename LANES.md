@@ -1,5 +1,7 @@
 # Lanes and file ownership
 
+**Historical.** This file records how the parallel agent lanes divided the work from 2026-12-10 to 2026-12-11. The lanes are finished; it is kept as a provenance record.
+
 The project skeleton and the candidate [SPEC.md](SPEC.md) were created by the parent session on 2026-12-10. Two lanes then work in parallel. Each lane writes only its own files. A lane needing a change in another lane's files says so in its STATUS section below, and does not make the change itself.
 
 | Lane | Agent | Owns | Charter milestones |

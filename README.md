@@ -26,7 +26,7 @@ The same six games are also kernel-checked for two variants: **VSRC**, the const
 
 **Compared with a single Schnorr signature** ([concrete bounds](docs/concrete-bounds.md); symbolic bounds at hypothetical budgets, not a bit-security claim):
 - **secp256k1 surviving:** the dominant forking term is the same as for BIP340 at every budget examined. The extra dual-curve terms are far below it.
-- **P-521 surviving:** at 2⁶⁴ hash queries the bound is about 2⁻¹²⁷, against about 2⁻¹⁶³·⁵ for P-521 Schnorr. The gap comes from collision terms on the 256-bit inner digests, not from the challenge length. Whether a real attack achieves them is [open].
+- **P-521 surviving:** at 2⁶⁴ hash queries the bound is about 2⁻¹²⁷, against about 2⁻¹⁶³·⁵ for P-521 Schnorr. The gap comes from collision terms on the 256-bit inner digests, not from the challenge length. An impractical attack (R8, below) shows part of it is real in SUF and changed-key games; for v0.1 EUF it is [open].
 
 **What is not settled.**
 - **O-7, needed only for C.** A and B reduce to ordinary DL. The broken-curve case C needs DL in the surviving curve to stay hard even with a free DL oracle for the other curve. A written generic-group argument supports this **[argued]** ([§9.2](docs/security-proof.md#92-justification)), and Lean checks its generic-model core ([O7-FEASIBILITY](security/O7-FEASIBILITY.md)). The argument rests on the two groups being independent; their distinct prime orders also mean no nontrivial homomorphism links them. The real risk it leaves open is a *correlated* break: an attack that, by exploiting curve representations, breaks both curves at once. It is an assumption about the real curves, not a theorem here.
@@ -63,39 +63,6 @@ in the test-only, variable-time Python reference. SHA-256 has known-answer tests
 not a refinement proof. Nonce generation, constant-time behavior and concrete
 security guarantees are outside the completed work. Toy groups have trivial
 discrete logarithms and no security.
-
-## Progress
-
-Updated through Stage 7.6. The checked Lean results below apply to the abstract games.
-
-**Construction and correctness**
-
-- [x] [SPEC v0.1](SPEC.md): candidate 130-byte encoding, with source corrections and open decisions
-- [x] Independent [Python reference](reference/README.md) with real secp256k1/P-521 arithmetic; vectors cross-checked against NIST, SEC 2, BIP340 and OpenSSL
-- [x] Lean: honest correctness, codec round trips, byte/algebraic correspondence, special-soundness extraction
-
-**Unforgeability** ([milestone 7](docs/milestone-7-security-proofs.md), classical random-oracle model)
-
-- [x] Written game definitions and reduction arguments. [Security proof](docs/security-proof.md)
-- [x] When "one curve broken" needs an extra assumption, and why ([§9](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs), argued)
-- [x] Lean: games and exact adapter to SPEC v0.1 (Stage 7.1)
-- [x] Lean: Lemma F, the forking lemma for the non-injective secp256k1 challenge reduction
-- [x] Lean proves the secp256k1 and P-521 scalar orders prime. [Lucas certificates](security/DualCurveSecurity/OrderPrimality.lean)
-- [x] **Lean: Theorems A₁, A₂ (leaked companion key).** A forger yields ordinary DL in the surviving curve, with simulation error `δᵢ` and fork penalty `μᵢ/2^256` (μ₁ = 2, μ₂ = 1). [A₂](security/STAGE72.md), [A₁](security/STAGE72-A1.md)
-- [x] **Lean: Theorems B₁, B₂ (attacker-chosen companion key).** Same target and bounds as A. [Companion-game bounds](security/DualCurveSecurity/Companion/REPORT.md)
-- [x] **Lean: Theorems C₁, C₂ (broken companion curve).** DL in the surviving curve relative to the companion-DL oracle (O-7, [open]); the solver forwards oracle queries. [Checked bounds](RESULTS.md#milestone-7-progress)
-- [x] **Lean: SUF-CMA (Stage 7.5)** for all six cases, with one extra companion-collision term. [SUF bounds](security/DualCurveSecurity/Strong/REPORT.md)
-- [x] **Attacks and variants (Stage 7.6) [argued].** No practical break of the literal post-1 variant VSRC was found; real-parameter attacks were found on deliberately weakened variants, and R8 (O-2 study, §10) is an impractical `2^256/q_S` attack on SUF in L/K/B and VSRC's changed-key games. [Variant study](docs/attacks-and-variants.md)
-- [x] Concrete numbers: the proved bounds at example query budgets, compared with plain Schnorr/BIP340. [Concrete bounds](docs/concrete-bounds.md)
-- [x] **Flat challenge (VFLAT), from post 5, first argued.** Hashing everything once instead of nesting `e = h(e₁, e₂)` transfers every theorem and removes the inner-digest terms; with P-521 surviving its bound matches single P-521 Schnorr. [Variant study §9](docs/attacks-and-variants.md#9-the-flat-challenge-vflat-post-5)
-- [x] **Lean: VFLAT in all six games** (A, B, C and SUF, both directions). C and SUF-B are relative to the companion-DL oracle (O-7). [RESULTS](RESULTS.md#milestone-7-progress), [report](security/DualCurveSecurity/Flat/Reduction/REPORT.md)
-- [x] **Lean: VFLATSRC (post 5 read literally) in all six games**, by a lossless transfer to VFLAT. Interactions with other protocols that use plain SHA-256 are out of scope. [report](security/DualCurveSecurity/FlatSource/REPORT.md)
-- [x] **Lean: A and B for VSRC**, the post's literal construction with one shared hash. [Report](security/DualCurveSecurity/Source/Reduction/REPORT.md)
-- [x] **Lean: C and SUF for VSRC.** C reduces to DL relative to the companion-DL oracle (O-7). [RESULTS](RESULTS.md#milestone-7-progress)
-- [x] O-7, generic-model evidence for [§9.2](docs/security-proof.md#92-justification): in an independent generic register model, Lean bounds DL in each curve by order (t+1)²/nᵢ even with free companion-DL queries. This does **not** discharge O-7 in the C theorems, whose solvers are not restricted to generic programs. [Feasibility report](security/O7-FEASIBILITY.md)
-- [ ] O-7 for the real curves: excluding correlated, representation-based breaks. Not provable here; an assumption
-
-**Out of scope for now:** real curve arithmetic in Lean, a SHA-256 refinement proof, concrete bit security, constant time, nonce generation, and anything quantum.
 
 ## Verify the artifact
 
