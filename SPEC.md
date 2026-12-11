@@ -154,7 +154,7 @@ Positive known answers for each suite, plus expected rejections for:
 | ID | Question | Status |
 |---|---|---|
 | O-1 | Is a 32-byte shared challenge adequate when one curve is broken? The surviving component faces an adversary who can adaptively choose the broken component's contribution to the combiner. | Open. No attack found; reduction only sketched (`docs/security-model.md` §7–8). Post 3 states an expert view that a 256-bit `e` suffices, which is consistent with but not a proof of this. |
-| O-2 | Should `h_1`/`h_2` be wider, or `e` wider than 32 bytes, for P-521? | Open. Keep v0 widths; a wider variant would be a new version (`docs/security-model.md` §9). |
+| O-2 | Should `h_1`/`h_2` be wider, or `e` wider than 32 bytes, for P-521? | Open. Partly answered: R8 shows the SUF companion term (and VSRC's K/B term) is tight up to constants when q_S ≈ q ([attacks-and-variants §10](docs/attacks-and-variants.md#10-o-2-tightness-do-the-nested-birthday-terms-reflect-an-attack)); v0.1 EUF is open. Keep v0 widths; a wider variant would be a new version (`docs/security-model.md` §9). |
 | O-3 | Reject `c_i = 0`? | Not rejected. Reaching it costs about 2^255–2^256 hash queries (`docs/security-model.md` §10). |
 | O-4 | SEC1 compressed vs x-only points in transcripts. | v0: compressed. |
 | O-5 | Bind the keys in the combiner as well as the inner hashes? | v0: yes (§4.3). |
