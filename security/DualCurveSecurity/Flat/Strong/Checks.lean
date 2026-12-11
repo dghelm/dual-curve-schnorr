@@ -25,7 +25,7 @@ variable {A₁ A₂ : Type} [AddCommGroup A₁] [AddCommGroup A₂]
 
 example (adv : Flat.SUFAdversary P) :
     Flat.sufExperiment P adv =
-      Flat.strongCompanionExperiment P i (Strong.honestAdversary i (Strong.ignoreLeak P i adv)) :=
+      Flat.strongCompanionExperiment P i (Reduction.honestCompanionAdversary i (Strong.ignoreLeak P i adv)) :=
   (Strong.suf_eq_leaked P i adv).trans (Strong.leaked_eq_companion P i _)
 
 example (adv : Flat.BrokenAdversary (A₁ := A₁) (A₂ := A₂) i) :

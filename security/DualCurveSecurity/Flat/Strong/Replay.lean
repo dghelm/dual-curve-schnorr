@@ -18,6 +18,12 @@ theorem success_iff {A : Type} [DecidableEq A] (honest other : A) (m : Message)
       ((decide (other ≠ honest) || !SignatureAlg.signingLogContains log m bs) && verified) = true := by
   simp [success, and_comm]
 
+theorem not_success_of_replay {A : Type} {honest other : A} {m : Message} {bs : Envelope}
+    {log : QueryLog SignSpec} {verified : Bool} (hkey : other = honest)
+    (hpair : SignatureAlg.signingLogContains log m bs = true) :
+    ¬success honest other m bs log verified := by
+  simp [success, hkey, hpair]
+
 variable [Fact (Nat.Prime RealEnvelope.n₁)] [Fact (Nat.Prime RealEnvelope.n₂)]
 variable {A₁ A₂ : Type} [AddCommGroup A₁] [AddCommGroup A₂]
   [Module F₁ A₁] [Module F₂ A₂] [DecidableEq A₁] [DecidableEq A₂]
@@ -41,6 +47,7 @@ theorem programmed_excludes_success (P : Parameters A₁ A₂) (side : Survivor)
     cases side with
     | first => exact congrArg Prod.snd hk
     | second => exact congrArg Prod.fst hk
-  simp [success, hother, SignatureAlg.signingLogContains, hmem]
+  apply not_success_of_replay hother
+  simpa only [SignatureAlg.signingLogContains, decide_eq_true_eq] using hmem
 
 end DualCurveSecurity.Flat.Strong
