@@ -20,7 +20,11 @@ while discrete log is hard in **either** curve.
 | attacker-chosen (the attacker picks the companion public key) | ordinary DL in the surviving curve | B₁, B₂ |
 | broken (the attacker has an oracle for its discrete logs) | DL in the surviving curve **relative to that oracle** ([O-7](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs)) | C₁, C₂ |
 
-Each case is proved for both ordinary unforgeability (EUF-CMA) and strong unforgeability (SUF-CMA), and in both directions (secp256k1 or P-521 surviving). The losses have the usual forking-lemma shape. The simulation error has small terms of order (queries)²/2²⁵⁶ from the 256-bit inner hashes and the shared 32-byte challenge. In the secp256k1 direction the fork term's 1/2²⁵⁶ becomes 2/2²⁵⁶, because two 256-bit challenges can share a secp256k1 residue. The order primalities are kernel-checked as well. See [RESULTS](RESULTS.md#milestone-7-progress) for exact statements and audits.
+Each case is proved for both ordinary unforgeability (EUF-CMA) and strong unforgeability (SUF-CMA), and in both directions (secp256k1 or P-521 surviving). The losses have the usual forking-lemma shape. The simulation error has small terms of order (queries)²/2²⁵⁶ from the 256-bit inner hashes and the shared 32-byte challenge. In the secp256k1 direction the fork term's 1/2²⁵⁶ becomes 2/2²⁵⁶, because two 256-bit challenges can share a secp256k1 residue. The order primalities are kernel-checked as well.
+
+**Compared with a single Schnorr signature** ([concrete bounds](docs/concrete-bounds.md); symbolic bounds at hypothetical budgets, not a bit-security claim):
+- **secp256k1 surviving:** the dominant forking term is the same as for BIP340 at every budget examined. The extra dual-curve terms are far below it.
+- **P-521 surviving:** at 2⁶⁴ hash queries the bound is about 2⁻¹²⁷, against about 2⁻¹⁶³·⁵ for P-521 Schnorr. The gap comes from collision terms on the 256-bit inner digests, not from the challenge length. Whether a real attack achieves them is [open]. See [RESULTS](RESULTS.md#milestone-7-progress) for exact statements and audits.
 
 **What is not settled.**
 - **O-7, needed only for C.** A and B reduce to ordinary DL. The broken-curve case C needs DL in the surviving curve to stay hard even with a free DL oracle for the other curve. A written generic-group argument supports this **[argued]** ([§9.2](docs/security-proof.md#92-justification)), since the two groups have distinct prime orders and no nontrivial homomorphism links them. The real risk it leaves open is a *correlated* break: an attack that, by exploiting curve representations, breaks both curves at once. It is an assumption about the real curves, not a theorem here.
@@ -80,9 +84,10 @@ Updated through Stage 7.6. The checked Lean results below apply to the abstract 
 - [x] **Lean: Theorems C₁, C₂ (broken companion curve).** DL in the surviving curve relative to the companion-DL oracle (O-7, [open]); the solver forwards oracle queries. [Checked bounds](RESULTS.md#milestone-7-progress)
 - [x] **Lean: SUF-CMA (Stage 7.5)** for all six cases, with one extra companion-collision term. [SUF bounds](security/DualCurveSecurity/Strong/REPORT.md)
 - [x] **Attacks and variants (Stage 7.6) [argued].** No break of the literal post-1 variant VSRC was found among the strategies examined; real-parameter attacks were found only on deliberately weakened variants. [Variant study](docs/attacks-and-variants.md)
-- [ ] Concrete numbers: the proved bounds at realistic query budgets, compared with plain Schnorr/BIP340
+- [x] Concrete numbers: the proved bounds at example query budgets, compared with plain Schnorr/BIP340. [Concrete bounds](docs/concrete-bounds.md)
 - [ ] Lean: the A/B/C/SUF reductions for VSRC, the post's literal construction
-- [ ] O-7: a rigorous or mechanized generic-group proof that a DL oracle for one curve does not help on the other (a written argument exists, [§9.2](docs/security-proof.md#92-justification), [argued])
+- [x] O-7, generic model: Lean bounds generic DL in each curve by about t²/nᵢ even with free companion-DL queries, when the two groups are independent generic groups. [Feasibility report](security/O7-FEASIBILITY.md)
+- [ ] O-7 for the real curves: excluding correlated, representation-based breaks. Not provable here; an assumption
 
 **Out of scope for now:** real curve arithmetic in Lean, a SHA-256 refinement proof, concrete bit security, constant time, nonce generation, and anything quantum.
 
