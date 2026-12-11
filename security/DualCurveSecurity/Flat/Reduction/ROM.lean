@@ -2,6 +2,7 @@ module
 
 public import DualCurveSecurity.Flat.Reduction.Equations
 public import DualCurveSecurity.Source.Reduction.Semantics
+public import DualCurveSecurity.Source.Reduction.ROMQueries
 
 @[expose] public section
 namespace DualCurveSecurity.Flat.Reduction
@@ -75,5 +76,10 @@ theorem base_log_run {V : Type} (adv : Bool) (oa : OracleComp Flat.Base V) (s : 
   rw [QueryImpl.simulateQ_mapStateTBase_run]
   exact map_run_simulateQ_eq_of_query_map_eq (erasedBase adv) logBase logCache
     (log_base_projection adv) oa s
+
+@[simp] theorem rom_queryHash (b : Bytes) (c : Flat.HashSpec.QueryCache) :
+    (simulateQ Flat.HashSpec.romImpl (Flat.queryHash b)).run c = (Flat.HashSpec.randomOracle b).run c := by
+  simp [Flat.queryHash,HasQuery.query]
+
 
 end DualCurveSecurity.Flat.Reduction

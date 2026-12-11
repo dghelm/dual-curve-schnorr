@@ -93,3 +93,31 @@ end FlatReductionAudit
 #print axioms DualCurveSecurity.Flat.Reduction.Second.main_budget
 
 #print axioms DualCurveSecurity.Flat.Reduction.Second.solver_budget
+
+#print axioms DualCurveSecurity.Flat.Reduction.First.companion_le_selection
+
+#print axioms DualCurveSecurity.Flat.Reduction.First.theorem_B₁
+
+#print axioms DualCurveSecurity.Flat.Reduction.First.theorem_A₁
+
+#print axioms DualCurveSecurity.Flat.Reduction.First.theorem_B₁_certified
+
+#print axioms DualCurveSecurity.Flat.Reduction.First.theorem_A₁_certified
+
+#print axioms DualCurveSecurity.Flat.Reduction.First.main_failure_bound
+
+#print axioms DualCurveSecurity.Flat.Reduction.First.fixed_game_honest
+
+#print axioms DualCurveSecurity.Flat.Reduction.Second.companion_le_selection
+
+#print axioms DualCurveSecurity.Flat.Reduction.Second.theorem_B₂
+
+#print axioms DualCurveSecurity.Flat.Reduction.Second.theorem_A₂
+
+#print axioms DualCurveSecurity.Flat.Reduction.Second.theorem_B₂_certified
+
+#print axioms DualCurveSecurity.Flat.Reduction.Second.theorem_A₂_certified
+
+#print axioms DualCurveSecurity.Flat.Reduction.Second.main_failure_bound
+
+#print axioms DualCurveSecurity.Flat.Reduction.Second.fixed_game_honest

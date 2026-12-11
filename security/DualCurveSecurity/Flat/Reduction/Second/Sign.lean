@@ -18,7 +18,7 @@ def signTail (P : Parameters A₁ A₂) (x : Nonzero F₁) (y : A₂) (m : Messa
   program (Flat.flatInput P (k.val • P.first.generator) r (x.val • P.first.generator) y m) e m
     (some (encodeSignature RealEnvelope.codec₁ RealEnvelope.codec₂ (⟨k.val + RealEnvelope.reduce₁ e * x.val,response,e⟩ : Signature F₁ F₂)))
 
-/-- Actual efficient simulator; nonzero response conditioning is proof-only. -/
+/-- Actual efficient simulator; nonzero nonce reparameterization is proof-only. -/
 def sign (P : Parameters A₁ A₂) (x : Nonzero F₁) (y : A₂) (m : Message) : Run Envelope := do
   if ¬ Flat.inDomain m then returnReply m none
   else if y = 0 then fail m

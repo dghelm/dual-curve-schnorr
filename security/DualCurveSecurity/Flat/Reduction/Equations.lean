@@ -64,4 +64,13 @@ theorem HashStep.badSim {adv b s z} (h : HashStep adv b s z) : z.2.badSim = s.ba
 
 theorem HashStep.last {adv b s z} (h : HashStep adv b s z) : z.2.lastCombine = some b := by cases h <;> rfl
 
+/-- An occupied program cell is the ONE old-address abort. -/
+theorem program_badSim (b : Bytes) (e : Challenge) (m : Message) (reply : Envelope) (s : State)
+    (hs : s.badSim = false) :
+    Pr{let z ← simulateQ primitiveImpl ((program b e m reply).run s)}[z.2.badSim] =
+      if (s.cache.lookup b).isSome then 1 else 0 := by
+  cases hc : s.cache.lookup b with
+  | some cell => rw [program_hit _ _ _ _ _ (by simp [hc]),Source.Reduction.fail_run]; simp
+  | none => rw [program_miss _ _ _ _ _ hc]; simp [programmed,record,Source.Reduction.recordCombine,hs]
+
 end DualCurveSecurity.Flat.Reduction
