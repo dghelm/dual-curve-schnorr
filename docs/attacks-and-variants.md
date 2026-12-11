@@ -33,7 +33,7 @@ Every statement about another variant is a transfer argument and **[argued]**, e
 
 ## 2. Frozen variants
 
-The first six were frozen on 2026-12-10, the next three on 2026-12-11, and VFLAT and VFLATSRC later on 2026-12-11, each before any experiment that uses it. Git history records each later freeze as a separate commit before the experiments. Each variant differs from SPEC v0.1 in exactly the listed points. Everything else stays as in v0.1: groups, `ser_i` and key decoding, scalar widths and canonical ranges, the domain `𝒟`, signing, and Verify steps 1–6. A variant may add a `ChallengeInvalid` check after step 2. The executable definitions are in [`reference/variants.py`](../reference/variants.py).
+The first six were frozen on 2026-12-10, the next three on 2026-12-11, VFLAT and VFLATSRC later on 2026-12-11, and VDIG(b) and VSRCDIG(b) still later on 2026-12-11 (for §10), each before any experiment that uses it. Git history records each later freeze as a separate commit before the experiments. Each variant differs from SPEC v0.1 in exactly the listed points. Everything else stays as in v0.1: groups, `ser_i` and key decoding, scalar widths and canonical ranges, the domain `𝒟`, signing, and Verify steps 1–6. A variant may add a `ChallengeInvalid` check after step 2. The executable definitions are in [`reference/variants.py`](../reference/variants.py).
 
 | Id | Frozen | Changes from SPEC v0.1 |
 |---|---|---|
@@ -48,6 +48,8 @@ The first six were frozen on 2026-12-10, the next three on 2026-12-11, and VFLAT
 | **VRESCMP** | 2026-12-11 | Verify step 6 compares the residues `(c_1, c_2)` of the recomputed challenge with those of the transmitted `e`, instead of the bytes |
 | **VFLAT** | 2026-12-11 (after [post 5](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5)) | No inner digests. The challenge is one flat tagged hash, `e = H_{T_f}( ser_1(R_1) ‖ ser_2(R_2) ‖ ser_1(P_1) ‖ ser_2(P_2) ‖ M )`, with `T_f = SID ‖ "/flat"`. `H_tag`, `SID` (so the suite), the message block `M` (so `ctx`), `ser_i` and the 32-byte raw `e` are v0.1's (§4.1–§4.2). `T_1`, `T_2` and `T_c` are not used. The length domain's overhead becomes `D = 64 + 2(w_1 + w_2) + 12`: `276` bytes (real) and `88` (toy), in place of v0.1's 210 and 84, so the single input still stays below SHA-256's limit. Everything else is v0.1's |
 | **VFLATSRC** | 2026-12-11 (after post 5) | The literal untagged reading of post 5's `e = h(R_2, R_5, P_2, P_5, m)`: `e = SHA-256( ser_1(R_1) ‖ ser_2(R_2) ‖ ser_1(P_1) ‖ ser_2(P_2) ‖ m )`. There is no tag, suite ID, context or length prefix. `ctx` must be empty, otherwise `ContextUnsupported`, as in VSRC. The domain is VFLAT's. Everything else is v0.1's |
+| **VDIG(b)** | 2026-12-11 (for §10) | Each inner digest `h_i` is cut to its first `b/8` bytes (`8 ∣ b`, `8 ≤ b ≤ 256`) before the combiner, so `e = H_c(ser_1 P_1 ‖ ser_2 P_2 ‖ h_1[:b/8] ‖ h_2[:b/8])`. The 32-byte `e`, the tags and everything else are v0.1's. `VDIG(256)` is V0. A test-only scaling device: it makes the inner-digest hits of §10 measurable at small `b`, as VTRUNC(b) does for the challenge |
+| **VSRCDIG(b)** | 2026-12-11 (for §10) | VSRC with each inner digest cut to its first `b/8` bytes: `e = h(e_1[:b/8] ‖ e_2[:b/8])`. Everything else is VSRC's. `VSRCDIG(256)` is VSRC. Test-only, as VDIG(b) |
 
 **Which variant isolates which question.**
 
