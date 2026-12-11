@@ -313,7 +313,7 @@ Last run 2026-12-11, Python 3.14.8, OpenSSL 3.6.5: 88 tests passed and none were
 
 ## 9. The flat challenge (VFLAT, post 5)
 
-[Post 5](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5) (Adam Gibson, `AdamISZ`, 2026-12-11) reads the construction as the AND of two sigma protocols. It asks why post 1 nests `e = h(e_2, e_5)` rather than hashing once, `e = h(R_2, R_5, P_2, P_5, m)`, and expects no difference in the ROM. VFLAT and VFLATSRC (§2) were frozen to answer this before any experiment. Everything below is **[argued]**, in the classical ROM over abstract prime-order groups, and none of it is mechanized.
+[Post 5](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5) (`AdamISZ`, 2026-12-11) reads the construction as the AND of two sigma protocols. It asks why post 1 nests `e = h(e_2, e_5)` rather than hashing once, `e = h(R_2, R_5, P_2, P_5, m)`, and expects no difference in the ROM. VFLAT and VFLATSRC (§2) were frozen to answer this before any experiment. Everything below is **[argued]**, in the classical ROM over abstract prime-order groups, and none of it is mechanized.
 
 **Setting.** One random oracle `H_f` (tagged, so separate from every other hash in the games) with `q_f = Q^A_f + Q_S + 1` queries: the adversary's, one per signing query, and the final verification. `i` survives and `j = 3 − i`. The signature encoding, Lemma U and Lemma E (§3) are v0.1's.
 
