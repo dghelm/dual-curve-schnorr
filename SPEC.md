@@ -160,7 +160,7 @@ Positive known answers for each suite, plus expected rejections for:
 | O-5 | Bind the keys in the combiner as well as the inner hashes? | v0: yes (§4.3). |
 | O-6 | Batch verification | Out of scope; the source notes that (s,e) form loses common batching. |
 | O-7 | Does discrete log in the surviving group stay hard for an adversary that can solve discrete logs in the broken group (`DL_i^{DL-O_j}`)? | Open assumption of the security sketch (`docs/security-model.md` §6). |
-| O-8 | Unforgeability (EUF/SUF-CMA, and the one-component-broken games) | Unproved. See milestone 7 (LANES.md). |
+| O-8 | Unforgeability (EUF/SUF-CMA, and the one-component-broken games) | Kernel-checked in the classical ROM over abstract groups for all six games, both directions; the broken-curve games are relative to O-7. See [RESULTS](RESULTS.md#milestone-7-progress). |
 
 ## 10. Change log
 
