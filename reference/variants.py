@@ -30,6 +30,12 @@ Added later on 2026-12-11, after Delving post 5 (frozen before the experiments):
             ser_2 R_2 || ser_1 P_1 || ser_2 P_2 || M). Domain overhead 276 / 88.
   VFLATSRC  post 5 read literally: e = SHA-256(ser_1 R_1 || ser_2 R_2 ||
             ser_1 P_1 || ser_2 P_2 || m); no tag, ctx must be empty.
+
+Added still later on 2026-12-11, for section 10 (frozen before the experiments):
+  VDIG(b)    SPEC v0.1, but each inner digest is cut to its first b/8 bytes before
+             the combiner: e = H_c(ser P_1 || ser P_2 || h_1[:b/8] || h_2[:b/8]).
+  VSRCDIG(b) VSRC with e = h(e_1[:b/8] || e_2[:b/8]).
+  Test-only scaling devices: b = 256 gives V0 and VSRC.
 """
 
 from __future__ import annotations
@@ -50,8 +56,28 @@ class Variant:
     notes: tuple = field(default_factory=tuple)
 
     # -- challenge derivation --------------------------------------------
+    def inner_digest(self, suite, role: int, R, P, ctx: bytes, msg: bytes) -> bytes:
+        """The role-`role` inner digest as it enters the combiner (nested kinds only)."""
+        g = suite.g1 if role == 1 else suite.g2
+        if self.kind in ("src", "srcdig"):
+            h = dcs.sha256(g.ser(R) + g.ser(P) + msg)
+        elif self.kind in ("v0", "dig"):
+            tag = suite.tag1 if role == 1 else suite.tag2
+            h = dcs.tagged_hash(tag, g.ser(R) + g.ser(P) + dcs.message_block(ctx, msg))
+        else:
+            raise ValueError(f"{self.name} has no inner digest")
+        return h[: self.bits // 8] if self.kind in ("dig", "srcdig") else h
+
+    def combine(self, suite, P1, P2, h1: bytes, h2: bytes) -> bytes:
+        if self.kind in ("src", "srcdig"):
+            return dcs.sha256(h1 + h2)
+        return dcs.tagged_hash(suite.tagc, suite.g1.ser(P1) + suite.g2.ser(P2) + h1 + h2)
+
     def challenge(self, suite, R1, R2, P1, P2, ctx: bytes, msg: bytes) -> bytes:
         g1, g2 = suite.g1, suite.g2
+        if self.kind in ("dig", "srcdig"):
+            return self.combine(suite, P1, P2, self.inner_digest(suite, 1, R1, P1, ctx, msg),
+                                self.inner_digest(suite, 2, R2, P2, ctx, msg))
         if self.kind == "src":
             e1 = dcs.sha256(g1.ser(R1) + g1.ser(P1) + msg)
             e2 = dcs.sha256(g2.ser(R2) + g2.ser(P2) + msg)
@@ -78,7 +104,7 @@ class Variant:
         return e  # v0, zrej, norange, rescmp
 
     def no_context(self) -> bool:
-        return self.kind in ("src", "flatsrc")
+        return self.kind in ("src", "flatsrc", "srcdig")
 
     def lengths_ok(self, suite, ctx_len: int, msg_len: int) -> bool:
         """v0.1's domain; the flat variants use their own single-input overhead."""
@@ -197,6 +223,16 @@ VFLATSRC = Variant("VFLATSRC", "flatsrc")
 def VTRUNC(bits: int) -> Variant:
     assert 1 <= bits <= 256
     return Variant(f"VTRUNC{bits}", "trunc", bits=bits)
+
+
+def VDIG(bits: int) -> Variant:
+    assert bits % 8 == 0 and 8 <= bits <= 256
+    return Variant(f"VDIG{bits}", "dig", bits=bits)
+
+
+def VSRCDIG(bits: int) -> Variant:
+    assert bits % 8 == 0 and 8 <= bits <= 256
+    return Variant(f"VSRCDIG{bits}", "srcdig", bits=bits)
 
 
 ALL_FIXED = (V0, VSRC, VNOKEY, VRED, VZREJ, VSHARED, VNORANGE, VRESCMP, VFLAT, VFLATSRC)

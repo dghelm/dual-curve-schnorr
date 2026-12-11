@@ -23,12 +23,18 @@ Seeds are explicit; there is no ambient randomness.
                               same residues. None in the real suite (R5).
   bit_flip_scan               V0: one flipped bit per byte position (130 of the
                               1,040 single-bit changes) is rejected (§3).
+  digest_hit_forgery          VDIG(b) / VSRCDIG(b), section 10 (R8): qs signatures
+                              on one message; grind the companion commitment until
+                              its inner digest hits any signer's. SUF in L/K/B
+                              (both); changed companion key in K/B (VSRCDIG only).
+                              About 2^b / qs trials.
   shared_overlap_real         VSHARED, real suite: a 164-byte string that is both
                               a well-formed inner-1 input and a well-formed
                               combiner input (R7, a structural fact, not a forgery).
 
 Run `python3 -I reference/attacks.py --scaling` for the scaling table quoted
-in docs/attacks-and-variants.md.
+in docs/attacks-and-variants.md §4, and `--digest` for the §10 (R8) table
+(about 4 minutes with 32 seeds).
 """
 
 from __future__ import annotations
@@ -118,6 +124,61 @@ def zero_residue_forgery(suite, P1b, x2, seed, max_trials=1 << 22):
     return None, None, max_trials
 
 
+def digest_hit_forgery(variant, suite, game, qs, x1, x2, seed, msg=b"repeated message",
+                       max_trials=1 << 22, nonces=None, r0=None):
+    """Section 10 (R8). Surviving group 2 (P-521); companion group 1 (secp256k1).
+
+    The signer signs the same message `qs` times with fresh nonces. The adversary
+    knows a companion secret, then grinds companion commitments R_1' = r G_1
+    (consecutive r, one point addition per trial) until its companion inner digest
+    equals the companion digest of ANY of the qs signatures. On a hit for
+    signature k it reuses that signature's s_2 and e and sets s_1' = r + c_1 x.
+
+      game "suf": x = the honest x_1 (leaked or chosen companion). The result is a
+                  second, different signature on a signed message (SUF only).
+      game "key": x = a fresh companion secret x_1' with P_1' = x_1' G_1. The
+                  result is a signature under a changed companion key (EUF in
+                  games K/B). The keyed combiner of V0/VDIG binds P_1, so it fails
+                  there; it succeeds against the keyless VSRC/VSRCDIG combiner.
+
+    Returns (forged, pk1_bytes, sig, trials, hit) where hit says whether a digest
+    hit occurred (a hit can still be rejected, e.g. "key" against a keyed combiner).
+    In "suf" mode the signer's own commitments are skipped (they would only replay a
+    signing reply), and success requires a signature different from every reply.
+    In "key" mode success requires P_1' != P_1.
+    Expected trials per hit: about 2^b / qs at digest width b."""
+    g1, g2 = suite.g1, suite.g2
+    rng = random.Random(seed)
+    P1, P2 = g1.mul(x1, g1.G), g2.mul(x2, g2.G)
+    sigs, signer_R1 = [], []
+    for k1, k2 in nonces or [(rng.randrange(1, g1.n), rng.randrange(1, g2.n)) for _ in range(qs)]:
+        sig, _, _ = variant.sign(suite, x1, x2, k1, k2, b"", msg)
+        R1 = g1.mul(k1, g1.G)
+        sigs.append((sig, variant.inner_digest(suite, 1, R1, P1, b"", msg)))
+        signer_R1.append(R1)
+    target = {d: k for k, (_, d) in enumerate(sigs)}
+    issued = {sig for sig, _ in sigs}
+    own = {g1.ser(R) for R in signer_R1}
+    x = x1 if game == "suf" else rng.randrange(1, g1.n)
+    Pc = g1.mul(x, g1.G)
+    r = r0 if r0 is not None else rng.randrange(1, g1.n)
+    R = g1.mul(r, g1.G)
+    for t in range(1, max_trials + 1):
+        d = variant.inner_digest(suite, 1, R, Pc, b"", msg)
+        if d in target and not (game == "suf" and g1.ser(R) in own):
+            sig, _ = sigs[target[d]]
+            _, s2, e = dcs.split_sig(suite, sig)
+            c1, _ = variant.residues(suite, e)
+            s1 = (r + c1 * x) % g1.n
+            forged = s1.to_bytes(g1.scalar_width, "big") + s2.to_bytes(g2.scalar_width, "big") + e
+            ok = variant.verify(suite, g1.ser(Pc), g2.ser(P2), b"", msg, forged) == dcs.ACCEPT
+            fresh = forged not in issued if game == "suf" else Pc != P1
+            return ok and fresh, g1.ser(Pc), forged, t, True
+        r = r + 1 if r + 1 < g1.n else 1
+        R = g1.add(R, g1.G) if r != 1 else g1.G
+    return False, g1.ser(Pc), None, max_trials, False
+
+
 def scalar_aliases(suite, sig):
     """VNORANGE: other fixed-width encodings s_i + k n_i of the same response scalars."""
     g1, g2 = suite.g1, suite.g2
@@ -205,9 +266,28 @@ def scaling_table(seeds=32):
     return rows
 
 
+def digest_table(seeds=32, bits=16):
+    """Section 10 (R8): mean trials per hit and acceptance, real curves, b-bit digests."""
+    rows = []
+    for name, v, game in (("SUF", variants.VDIG(bits), "suf"), ("SUF", variants.VSRCDIG(bits), "suf"),
+                          ("changed key", variants.VSRCDIG(bits), "key"),
+                          ("changed key", variants.VDIG(bits), "key")):
+        for qs in ((1, 4, 16) if v.kind == "srcdig" or game == "suf" else (16,)):
+            rs = [digest_hit_forgery(v, dcs.REAL, game, qs, 0x1234567, 0x7654321, seed=s)
+                  for s in range(seeds)]
+            rows.append((name, v.name, qs, sum(r[3] for r in rs) / seeds, 2 ** bits / qs,
+                         sum(r[4] for r in rs), sum(r[0] for r in rs)))
+    return rows
+
+
 if __name__ == "__main__":
     if "--scaling" in sys.argv:
         n = int(sys.argv[sys.argv.index("--seeds") + 1]) if "--seeds" in sys.argv else 32
         print(f"attack, bits, mean trials over {n} seeds, expected")
         for name, bits, mean, exp in scaling_table(n):
             print(f"{name}, {bits}, {mean:.0f}, {exp}")
+    if "--digest" in sys.argv:
+        n = int(sys.argv[sys.argv.index("--seeds") + 1]) if "--seeds" in sys.argv else 32
+        print(f"game, variant, qs, mean trials over {n} seeds, 2^b/qs, hits, accepted")
+        for game, name, qs, mean, exp, hits, ok in digest_table(n):
+            print(f"{game}, {name}, {qs}, {mean:.0f}, {exp:.0f}, {hits}, {ok}")
