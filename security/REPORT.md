@@ -1,7 +1,8 @@
 # Stage 7.0 feasibility gate
 
 Historical accepted Stage 7.0 report. The authorized next stage is documented
-separately in [STAGE71.md](STAGE71.md).
+separately in [STAGE71.md](STAGE71.md). The A₂ reduction and its current
+review/validation state are in [STAGE72.md](STAGE72.md).
 
 **Verdict: GO for parent-authorized Stage 7.1. Stage 7.1 has not started.**
 The pinned Schnorr and replay targets build, their inspected proof dependencies

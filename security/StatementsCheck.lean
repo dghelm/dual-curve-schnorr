@@ -86,6 +86,57 @@ example (P : Suite A₁ A₂) (pk : A₁ × A₂) (m : Message)
 
 end Stage71
 
+section Stage72
+set_option linter.concreteInstances false
+open DCS DualCurveSecurity OracleComp ENNReal
+open DualCurveSecurity.SecondReduction
+variable [Fact (Nat.Prime RealEnvelope.n₁)] [Fact (Nat.Prime RealEnvelope.n₂)]
+variable {A₁ A₂ : Type} [AddCommGroup A₁] [AddCommGroup A₂]
+  [Module F₁ A₁] [Module F₂ A₂] [DecidableEq A₁] [DecidableEq A₂]
+
+-- This probability is the simulator's selection probability, not L₁ advantage.
+example (P : Suite A₁ A₂)
+    (adv : Suite.LeakedAdversary (A₁ := A₁) (A₂ := A₂) .second) (qb : Nat) :
+    sourceAcceptance P adv qb *
+      (sourceAcceptance P adv qb / (qb + 1 : Nat) - (2^256 : ℝ≥0∞)⁻¹) ≤
+      Pr{let b ← P.dlExperiment .second (solver P adv qb)}[b = true] := solver_bound P adv qb
+
+example (P : Suite A₁ A₂)
+    (adv : Suite.LeakedAdversary (A₁ := A₁) (A₂ := A₂) .second) (y : A₂) (qb N : Nat)
+    (hN : ∀ pk x, IsQueryBoundP (adv.main pk x) (fun _ => True) N) :
+    IsQueryBoundP (solver P adv qb y) (fun _ => True) (2 * (7 * N + 6)) :=
+  solver_budget P adv y qb N hN
+
+example (P : Suite A₁ A₂)
+    (adv : Suite.LeakedAdversary (A₁ := A₁) (A₂ := A₂) .second) (y : A₂) (qa₂ qaC qs : Nat)
+    (ha₂ : ∀ pk x, IsQueryBoundP (adv.main pk x) secondQuery qa₂)
+    (haC : ∀ pk x, IsQueryBoundP (adv.main pk x) combineQuery qaC)
+    (hs : ∀ pk x, IsQueryBoundP (adv.main pk x) signQuery qs) :
+    Pr{let out ← simulateQ primitiveImpl (main P adv y)}[out.state.late] ≤
+      ((qa₂ + qs + 1 : Nat) : ℝ≥0∞) * ((qaC + qs + 1 : Nat) : ℝ≥0∞) / (2^256 : ℝ≥0∞) :=
+  main_late_bound P adv y qa₂ qaC qs ha₂ haC hs
+
+example (P : Suite A₁ A₂)
+    (adv : Suite.LeakedAdversary (A₁ := A₁) (A₂ := A₂) .second) (qa₂ qaC qs : Nat)
+    (hpos : 0 < qaC)
+    (ha₂ : ∀ pk x, IsQueryBoundP (adv.main pk x) secondQuery qa₂)
+    (haC : ∀ pk x, IsQueryBoundP (adv.main pk x) combineQuery qaC)
+    (hs : ∀ pk x, IsQueryBoundP (adv.main pk x) signQuery qs) :
+    let a := Suite.advantage (P.leakedExperiment .second adv) - error₂ qa₂ qaC qs
+    a * (a / (qaC : ℝ≥0∞) - (2^256 : ℝ≥0∞)⁻¹) ≤
+      Pr{let b ← P.dlExperiment .second (solver P adv (qaC - 1))}[b = true] :=
+  theorem_A₂_queries P adv qa₂ qaC qs hpos ha₂ haC hs
+
+example (P : Suite A₁ A₂)
+    (adv : Suite.LeakedAdversary (A₁ := A₁) (A₂ := A₂) .second) (qa₂ qs : Nat)
+    (ha₂ : ∀ pk x, IsQueryBoundP (adv.main pk x) secondQuery qa₂)
+    (haC : ∀ pk x, IsQueryBoundP (adv.main pk x) combineQuery 0)
+    (hs : ∀ pk x, IsQueryBoundP (adv.main pk x) signQuery qs) :
+    Suite.advantage (P.leakedExperiment .second adv) ≤ error₂ qa₂ 0 qs :=
+  theorem_A₂_zero_queries P adv qa₂ qs ha₂ haC hs
+
+end Stage72
+
 example : Fintype.card DCS.Challenge = 2^256 := DualCurveSecurity.challenge_card
 
 example (sig : DCS.Signature DualCurveSecurity.F₁ DualCurveSecurity.F₂) :

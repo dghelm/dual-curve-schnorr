@@ -31,7 +31,7 @@ inventories their hypotheses.
 | Status | What the evidence supports | Details |
 |---|---|---|
 | **Proved** | Honest correctness, codec round trips/canonical acceptance, byte/algebraic correspondence and special-soundness extraction over abstract interfaces. Extraction requires externally supplied challenges with nonzero residue differences. | [Kernel-checked statements](RESULTS.md#kernel-checked-statements) |
-| **Proved, security groundwork** | Security games (EUF-CMA, leaked, adversarial-companion and broken-curve variants) in VCVio's random-oracle framework, an exact adapter to the SPEC v0.1 construction, and the residue-aware forking lemma (Lemma F) with its exact secp256k1 penalty `2/2^256`. **No unforgeability theorem yet**; see [Progress](#progress). | [Stage 7.1](security/STAGE71.md), [Lemma F](security/DualCurveSecurity/ResidueFork.lean) |
+| **Proved, security groundwork** | Security games (EUF-CMA, leaked, adversarial-companion and broken-curve variants) in VCVio's random-oracle framework, an exact adapter to the SPEC v0.1 construction, and the residue-aware forking lemma (Lemma F) with its exact secp256k1 penalty `2/2^256`. **Theorem A₂** (secp256k1 key leaked, P-521 survives) is kernel-checked; the other cases are open. See [Progress](#progress). | [Stage 7.1](security/STAGE71.md), [Lemma F](security/DualCurveSecurity/ResidueFork.lean) |
 | **Tested** | Independent Python real-curve/toy vectors, known answers and expected rejections; Lean toy execution and real-suite envelope/codec/reduction checks. Runtime checks are separate from theorems. | [Executed checks](RESULTS.md#executed-checks), [reference](reference/README.md) |
 | **Argued** | Written game definitions, a residue-aware forking argument and a leaked-companion-key reduction; variant/attack experiments on stated inputs. These do not establish the hybrid claim. | [Security model](docs/security-model.md), [written proofs and experiments](docs/security-proof.md) |
 | **Open** | Unforgeability, including the one-curve-broken goal and its assumptions; adequacy of the 32-byte shared challenge. | [SPEC §9](SPEC.md#9-open-decisions), [milestone 7](docs/milestone-7-security-proofs.md) |
@@ -45,7 +45,7 @@ discrete logarithms and no security.
 
 ## Progress
 
-Updated as work merges; last update 2026-12-10. Checked items are on `main` and pass CI.
+Updated as work merges; last update 2026-12-10 (A₂). Checked items are on `main` and pass CI.
 
 **Construction and correctness**
 
@@ -59,7 +59,7 @@ Updated as work merges; last update 2026-12-10. Checked items are on `main` and 
 - [x] When "one curve broken" needs an extra assumption, and why ([§9](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs), argued)
 - [x] Lean: games and exact adapter to SPEC v0.1 (Stage 7.1)
 - [x] Lean: Lemma F, the forking lemma for the non-injective secp256k1 challenge reduction
-- [ ] **Lean: Theorem A₂.** With the secp256k1 key leaked, a forger yields P-521 discrete logs. *In progress, on a working branch:* fork + extraction and every loss term are checked; the game hop and the forgery-selection exclusions remain.
+- [x] **Lean: Theorem A₂.** With the secp256k1 key leaked, a forger yields P-521 discrete logs, with the exact written loss `δ₂` and a forking-lemma bound ([details](RESULTS.md)). It assumes primality of the real group orders as hypotheses.
 - [ ] Lean: Theorem A₁, the mirror case (P-521 key leaked ⇒ secp256k1 discrete logs), using Lemma F
 - [ ] Lean: Theorems B₁/B₂ (attacker-chosen companion key)
 - [ ] Lean: the broken-curve oracle game C_i (needs [assumption O-7](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs))

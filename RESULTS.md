@@ -1,6 +1,6 @@
 # Results
 
-**As of 2026-12-10, SPEC v0.1.** Milestones 2–5 of the [charter](docs/charter.md) are complete: a typed executable construction, honest correctness, codec correspondence, special soundness, and the expected-rejection checks. **Unforgeability is not proved.** That is [milestone 7](docs/milestone-7-security-proofs.md). Its Stage 7.0 feasibility gate passed (GO), and its written proofs and attack analysis are drafted. See *Milestone 7 progress* below.
+**As of 2026-12-10, SPEC v0.1.** Milestones 2–5 of the [charter](docs/charter.md) are complete: a typed executable construction, honest correctness, codec correspondence, special soundness, and the expected-rejection checks. **Unforgeability is proved for one case so far:** Theorem A₂, where the secp256k1 key is leaked and P-521 survives. This is kernel-checked in the classical random-oracle model over abstract groups. The other cases are open. That is [milestone 7](docs/milestone-7-security-proofs.md). Its Stage 7.0 feasibility gate passed (GO), and its written proofs and attack analysis are drafted. See *Milestone 7 progress* below.
 
 The parent re-ran the build, the checks and the tests independently. The lane reports have the details: [Proof/Implementation.md](Proof/Implementation.md) (Lean) and [reference/README.md](reference/README.md) (Python).
 
@@ -69,6 +69,15 @@ From [docs/security-model.md](docs/security-model.md) (draft, every claim labell
 - Also proved: H-ROM completeness, encoding injectivity, and the nonzero-sampling simulation lemmas.
 - Axiom audit: 719 roots and 39,727 declarations, only the three standard axioms.
 - **No reduction or security bound yet**: that is Stage 7.2. The replay schedule is agreed: VCVio's contextual fork on fresh, unprogrammed `H_c` misses.
+
+**Theorem A₂, kernel-checked** ([security/STAGE72.md](security/STAGE72.md); skeptical Codex review APPROVED; Reference correspondence review AGREE, nothing dropped).
+
+- `SecondReduction.theorem_A₂_queries`: in game L₁ (the secp256k1 secret key is given to the adversary; P-521 survives), with `a = (ε − δ₂)₊`, an explicit solver wins the ordinary P-521 discrete-log experiment with probability at least `a·(a/Qᶜ_A − 2^-256)`, for `Qᶜ_A > 0`. `theorem_A₂_zero_queries` gives `ε ≤ δ₂` when there are no adversarial combiner queries.
+- `error₂` equals the written `δ₂ = Q_S(1/n₂ + q₂/(n₂−1) + q_c/M) + q₂(q₂−1)/2M + q₂q_c/M + 1/M`, term for term, with `q₂ = Q²_A+Q_S+1`, `q_c = Qᶜ_A+Q_S+1` and `M = 2^256`.
+- `theorem_A₂_with_budget`: the solver makes at most `2(7N+6)` primitive queries for an adversary bounded by `N`. Its running time is not mechanized; table bookkeeping is polynomial.
+- **Hypotheses:** structural query bounds only, plus two named `Fact (Nat.Prime n_i)` parameters for the real group orders. Those primalities are standard and checked by the Python reference, but not kernel-checked. Groups, generators and point encodings stay abstract; the model is the classical random-oracle model with three independent oracles.
+- Parent validation: a clean worktree build of `DualCurveSecurity SecurityChecks` passes. The axiom audit covers 1,672 roots and 41,214 dependencies, using only `propext`, `Classical.choice` and `Quot.sound`. The source scan is clean.
+- **Not covered:** A₁ (secp256k1 survives), the K/B/C games, SUF-CMA, concrete curves, bit security, quantum.
 
 **Lemma F, kernel-checked** (PR #7, [ResidueFork.lean](security/DualCurveSecurity/ResidueFork.lean); Codex review approved).
 
