@@ -179,3 +179,28 @@ example (P : Suite A₁ A₂)
   solver_budget P adv y qb N hN
 
 end Stage72First
+
+/- Pin the public umbrella's six certified corollaries to their full original types
+after applying just the two scalar-order facts. A₁ binds the P-521 fact first. -/
+section CertifiedOrders
+open DualCurveSecurity.OrderPrimality DualCurveSecurity.FirstReduction DualCurveSecurity.SecondReduction
+
+example : type_of% (@theorem_A₂_queries factPrimeN₁ factPrimeN₂) :=
+  @theorem_A₂_queries_certified
+
+example : type_of% (@theorem_A₂_zero_queries factPrimeN₁ factPrimeN₂) :=
+  @theorem_A₂_zero_queries_certified
+
+example : type_of% (@theorem_A₂_with_budget factPrimeN₁ factPrimeN₂) :=
+  @theorem_A₂_with_budget_certified
+
+example : type_of% (@theorem_A₁_queries factPrimeN₂ factPrimeN₁) :=
+  @theorem_A₁_queries_certified
+
+example : type_of% (@theorem_A₁_zero_queries factPrimeN₂ factPrimeN₁) :=
+  @theorem_A₁_zero_queries_certified
+
+example : type_of% (@theorem_A₁_with_budget factPrimeN₂ factPrimeN₁) :=
+  @theorem_A₁_with_budget_certified
+
+end CertifiedOrders
