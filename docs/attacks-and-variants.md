@@ -25,13 +25,13 @@ The games are those of security-proof §2: EUF-CMA, L_j (leaked key), K_j (adver
 - Theorems A_1 and A_2 (game L_j) are **[proved]** (RESULTS.md, PRs #10 and #14).
 - Theorems B_1 and B_2 (game K_j) are **[proved]**: `Companion.First.theorem_B₁`, `Companion.Second.theorem_B₂` and their corollaries (RESULTS.md, PR #16). They reduce to ordinary DL_i.
 - Theorems C_1 and C_2 (game B_j) are **[proved]** relative to `DL_i^{DL-O_j}`: `Broken.First.theorem_C₁`, `Broken.Second.theorem_C₂` and their corollaries (RESULTS.md, PR #17). The surviving discrete log is hard with oracle access to companion logarithms only under SPEC O-7, which stays **[open]**.
-- SUF is Stage 7.5, in progress.
+- The SUF versions of A, B and C are **[proved]** (Stage 7.5, PR #19). SUF-B is relative to `DL_i^{DL-O_j}`.
 
 Every statement about another variant is a transfer argument. Each one is **[argued]**, and none is mechanized.
 
 ## 2. Frozen variants
 
-The first six were frozen on 2026-12-10 and the last three on 2026-12-11, each before any experiment that uses it. Git history records the second freeze as a separate commit before the experiments. Each variant differs from SPEC v0.1 in exactly the listed points. Everything else stays as in v0.1: groups, `ser_i` and key decoding, scalar widths and canonical ranges, the domain `𝒟`, signing, and Verify steps 1–6. A variant may add a `ChallengeInvalid` check after step 2. The executable definitions are in [`reference/variants.py`](../reference/variants.py).
+The first six were frozen on 2026-12-10, the next three on 2026-12-11, and VFLAT and VFLATSRC later on 2026-12-11, each before any experiment that uses it. Git history records each later freeze as a separate commit before the experiments. Each variant differs from SPEC v0.1 in exactly the listed points. Everything else stays as in v0.1: groups, `ser_i` and key decoding, scalar widths and canonical ranges, the domain `𝒟`, signing, and Verify steps 1–6. A variant may add a `ChallengeInvalid` check after step 2. The executable definitions are in [`reference/variants.py`](../reference/variants.py).
 
 | Id | Frozen | Changes from SPEC v0.1 |
 |---|---|---|
@@ -44,6 +44,8 @@ The first six were frozen on 2026-12-10 and the last three on 2026-12-11, each b
 | **VSHARED** | 2026-12-11 | SPEC v0.1's three hash inputs, byte for byte, but all three roles use one untagged `h = SHA-256`: `H_1 = H_2 = H_c = h` |
 | **VNORANGE** | 2026-12-11 | Verify step 2 has no canonical range check. `s_i` is any integer of its fixed width, and reconstruction uses `s_i mod n_i` |
 | **VRESCMP** | 2026-12-11 | Verify step 6 compares the residues `(c_1, c_2)` of the recomputed challenge with those of the transmitted `e`, instead of the bytes |
+| **VFLAT** | 2026-12-11 (after [post 5](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5)) | No inner digests. The challenge is one flat tagged hash, `e = H_{T_f}( ser_1(R_1) ‖ ser_2(R_2) ‖ ser_1(P_1) ‖ ser_2(P_2) ‖ M )`, with `T_f = SID ‖ "/flat"`. `H_tag`, `SID` (so the suite), the message block `M` (so `ctx`), `ser_i` and the 32-byte raw `e` are v0.1's (§4.1–§4.2). `T_1`, `T_2` and `T_c` are not used. The length domain's overhead becomes `D = 64 + 2(w_1 + w_2) + 12`: `276` bytes (real) and `88` (toy), in place of v0.1's 210 and 84, so the single input still stays below SHA-256's limit. Everything else is v0.1's |
+| **VFLATSRC** | 2026-12-11 (after post 5) | The literal untagged reading of post 5's `e = h(R_2, R_5, P_2, P_5, m)`: `e = SHA-256( ser_1(R_1) ‖ ser_2(R_2) ‖ ser_1(P_1) ‖ ser_2(P_2) ‖ m )`. There is no tag, suite ID, context or length prefix. `ctx` must be empty, otherwise `ContextUnsupported`, as in VSRC. The domain is VFLAT's. Everything else is v0.1's |
 
 **Which variant isolates which question.**
 
@@ -55,6 +57,7 @@ The first six were frozen on 2026-12-10 and the last three on 2026-12-11, each b
 | A challenge reduced to a smaller common domain | VRED (`[0, n_1)`), VTRUNC(b) (`[0, 2^b)`) |
 | `c_i = 0` handling | V0 accepts; VZREJ rejects |
 | Encoding malleability (for SUF, §3) | VNORANGE (scalars), VRESCMP (challenge) |
+| Nested `e = h(e_1, e_2)` against one flat hash ([post 5](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5)) | VFLAT (tagged, SPEC encodings); VFLATSRC (post 5 read literally) |
 
 **VSRC decomposes into three changes from V0:**
 1. the shared untagged hash, which is VSHARED's change;
