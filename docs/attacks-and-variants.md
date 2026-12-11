@@ -23,8 +23,8 @@ The games are those of security-proof §2: EUF-CMA, L_j (leaked key), K_j (adver
 
 **What is proved for V0 (SPEC v0.1).**
 - Theorems A_1 and A_2 (game L_j) are **[proved]** (RESULTS.md, PRs #10 and #14).
-- Theorems B_1 and B_2 (game K_j) are kernel-checked on main (PR #16). Their RESULTS.md record is *pending*.
-- Theorems C_1 and C_2 (game B_j, relative to `DL_i^{DL-O_j}`, SPEC O-7) are in review (PR #17).
+- Theorems B_1 and B_2 (game K_j) are **[proved]**: `Companion.First.theorem_B₁`, `Companion.Second.theorem_B₂` and their corollaries (RESULTS.md, PR #16). They reduce to ordinary DL_i.
+- Theorems C_1 and C_2 (game B_j) are **[proved]** relative to `DL_i^{DL-O_j}`: `Broken.First.theorem_C₁`, `Broken.Second.theorem_C₂` and their corollaries (RESULTS.md, PR #17). The surviving discrete log is hard with oracle access to companion logarithms only under SPEC O-7, which stays **[open]**.
 - SUF is Stage 7.5, in progress.
 
 Every statement about another variant is a transfer argument. Each one is **[argued]**, and none is mechanized.
@@ -197,7 +197,7 @@ Bounds are relative to the V0 theorems (security-proof §4–§5): `δ_i` with `
 
 | Variant | A_i (L_j) | B_i (K_j) | C_i (B_j, relative to O-7) | SUF (all three games) |
 |---|---|---|---|---|
-| V0 | proved | proved (PR #16) | in review (PR #17) | §3: `+ q_j(q_j−1)/(2M)`; Stage 7.5 |
+| V0 | proved | proved (PR #16) | proved relative to `DL_i^{DL-O_j}` (PR #17; O-7 open) | §3: `+ q_j(q_j−1)/(2M)`; Stage 7.5 |
 | VZREJ | `+ 2q_c/M` (note 1) | same | same | as V0, plus note 1 |
 | VRED | fork term `2/M` for both `i`; `Unq ≤ 2/M` (note 2) | same | same | as V0, plus note 2 |
 | VTRUNC(b) | fork term `⌈2^b/n_i⌉/2^b` (note 3) | same | same | as V0, plus note 3; R1 matches |

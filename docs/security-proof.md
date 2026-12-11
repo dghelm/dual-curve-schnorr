@@ -10,12 +10,12 @@ Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-10, against [SPEC
 
 ## Labels
 
-- **[proved]** A kernel-checked Lean statement proves it. The statement is cited by name, and its build is recorded in RESULTS.md. Statements not yet recorded there are marked *pending*. At present that is Theorems B_1 and B_2, kernel-checked on main (PR #16) with their RESULTS.md record pending.
+- **[proved]** A kernel-checked Lean statement proves it. The statement is cited by name, and its build is recorded in RESULTS.md. Statements not yet recorded there are marked *pending*; none is at present.
 - **[argued]** A written argument in this file supports it. No machine has checked that argument. Literature is cited from memory and is not captured in this repository.
 - **[open]** Neither of the above.
 - **[expert claim]** A published statement by a named expert, quoted verbatim with a link to the post (see [sources](sources.md)). It records an opinion and carries no argument or proof here. It never upgrades another label, and nothing in this document depends on it.
 
-**Nothing in this file is [proved] beyond the cited Lean statements.** Theorem A_2 (§4) is **[proved]**: `SecondReduction.theorem_A₂` and its corollaries, recorded in RESULTS.md (PR #10) with the build record in [security/STAGE72.md](../security/STAGE72.md). Theorem A_1 (§4) is **[proved]**: `FirstReduction.theorem_A₁` and its corollaries, recorded in RESULTS.md (PR #14) with the build record in [security/STAGE72-A1.md](../security/STAGE72-A1.md). Lemma F (§3) is **[proved]** under VCVio's `PathCfReachable` premise: `le_prEvent_residueFork` and `le_prEvent_secp256k1_residueFork` in `security/DualCurveSecurity/ResidueFork.lean` (RESULTS.md, PR #7). Theorems B_1 and B_2 (§5.2) are kernel-checked on main (PR #16; RESULTS.md record *pending*). Every other theorem in §4–§5, including C_i (PR #17, in review) and the SUF statements (§5.4), is **[argued]** until the Proof lane mechanizes it. Runtime experiments ([attacks-and-variants.md](attacks-and-variants.md) §4) are measurements on specific inputs. They are never proofs.
+**Nothing in this file is [proved] beyond the cited Lean statements.** Theorem A_2 (§4) is **[proved]**: `SecondReduction.theorem_A₂` and its corollaries, recorded in RESULTS.md (PR #10) with the build record in [security/STAGE72.md](../security/STAGE72.md). Theorem A_1 (§4) is **[proved]**: `FirstReduction.theorem_A₁` and its corollaries, recorded in RESULTS.md (PR #14) with the build record in [security/STAGE72-A1.md](../security/STAGE72-A1.md). Lemma F (§3) is **[proved]** under VCVio's `PathCfReachable` premise: `le_prEvent_residueFork` and `le_prEvent_secp256k1_residueFork` in `security/DualCurveSecurity/ResidueFork.lean` (RESULTS.md, PR #7). Theorems B_1 and B_2 (§5.2) are **[proved]**: `Companion.First.theorem_B₁`, `Companion.Second.theorem_B₂` and their corollaries (RESULTS.md, PR #16), reducing to ordinary DL_i. Theorems C_1 and C_2 (§5.3) are **[proved]** relative to `DL_i^{DL-O_j}`: `Broken.First.theorem_C₁`, `Broken.Second.theorem_C₂` and their corollaries (RESULTS.md, PR #17). The assumption that this relativized DL_i is hard is SPEC O-7, **[open]**. Every other theorem in §4–§5, including the SUF statements (§5.4), is **[argued]** until the Proof lane mechanizes it. Runtime experiments ([attacks-and-variants.md](attacks-and-variants.md) §4) are measurements on specific inputs. They are never proofs.
 
 ## 1. Setting and notation
 
@@ -435,7 +435,7 @@ This follows from Theorem A_i for either `i`, since `Adv^EUF ≤ Adv^{L_j}` (§2
 
 The Lean-shaped statement for Stage 7.3 is in §4.0, "Anticipated B_i and C_i statements".
 
-**Theorem B_i.** **[argued]** Let `A` be an adversary in game K_j with success probability `ε`, under the query bounds of §1. The final Verify runs under the adversary's pair, so its `H_j` and `H_c` evaluations at `P_j*` count toward `q_j` and `q_c`. Then there is a DL_i solver `S`, running `A` twice, with **the same bound as Theorem A_i**:
+**Theorem B_i.** **[argued]**; mechanized as **[proved]** (PR #16, RESULTS.md). Let `A` be an adversary in game K_j with success probability `ε`, under the query bounds of §1. The final Verify runs under the adversary's pair, so its `H_j` and `H_c` evaluations at `P_j*` count toward `q_j` and `q_c`. Then there is a DL_i solver `S`, running `A` twice, with **the same bound as Theorem A_i**:
 
 ```
 Adv^{DL_i}(S) ≥ acc · (acc/q_F − μ_i/M),
@@ -481,7 +481,7 @@ Hence `Adv^{DL_i}(S) ≥ frk ≥ acc(acc/q_F − μ_i/M)`, with `acc` bounded as
 
 The Lean-shaped statement for Stage 7.4, including the fork with a deterministic oracle, is in §4.0.
 
-Use `𝒜^K` with access to DL-O_j, forwarding `A`'s queries. DL-O_j is deterministic. Under the contextual fork, its answers in the prefix are preserved, and its answers in the second completion are the same function of the queries. No probability above changes, so `S` is a solver for `DL_i^{DL-O_j}` with the bound of Theorem B_i. It makes at most `2q_O` oracle calls if `A` makes `q_O`. **[argued]** Whether `DL_i^{DL-O_j}` holds for secp256k1 and P-521 is SPEC O-7: **[open]**.
+Use `𝒜^K` with access to DL-O_j, forwarding `A`'s queries. DL-O_j is deterministic. Under the contextual fork, its answers in the prefix are preserved, and its answers in the second completion are the same function of the queries. No probability above changes, so `S` is a solver for `DL_i^{DL-O_j}` with the bound of Theorem B_i. It makes at most `2q_O` oracle calls if `A` makes `q_O`. **[argued]**; mechanized as **[proved]** relative to `DL_i^{DL-O_j}` (PR #17, RESULTS.md). Whether `DL_i^{DL-O_j}` holds for secp256k1 and P-521 is SPEC O-7: **[open]**.
 
 ### 5.4 SUF variants (Stage 7.5)
 
