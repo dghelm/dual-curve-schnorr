@@ -1,6 +1,6 @@
 # Concrete bounds: is it just as safe as one Schnorr signature?
 
-**Status (2026-12-11, SPEC v0.1).** This page evaluates the proved bounds at example query budgets and compares them with an ordinary single-curve Schnorr signature. It is written for readers who want the numbers, including the [post's author](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493).
+**Status (2026-12-11, SPEC v0.1; VSRC rows added after PR #31).** This page evaluates the proved bounds at example query budgets and compares them with an ordinary single-curve Schnorr signature. It is written for readers who want the numbers, including the [post's author](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493).
 
 **Read this first.** The charter and AGENTS.md forbid claiming bit security from abstract-group proofs, and this page claims none. Every number below comes from plugging **hypothetical** inputs into a **symbolic** bound:
 - the adversary's query counts are chosen by us;
@@ -15,6 +15,7 @@ Change the inputs and the numbers change. The **comparison** between rows is the
 - **In the P-521-surviving direction the dual-curve bound is weaker than single P-521 Schnorr, but only at the 2⁻¹²⁷ scale.** With 2⁶⁴ hash queries, the dual-curve bound is about `2^-127`, compared with about `2^-163.5` for P-521 Schnorr. The difference comes from birthday-type terms `(queries)²/2²⁵⁶` charged to the 256-bit **inner digests**. It does not come from the 32-byte challenge as such: P-521 Schnorr with a 256-bit challenge has the same `2^-163.5`. Whether those birthday terms reflect a real attack is **[open]** (O-2). The variant study found only the generic `t/2²⁵⁶` attack ([attacks-and-variants.md](attacks-and-variants.md) R1).
 - **The forking loss is the usual one.** A forger that succeeds with probability 1/2 using 2⁶⁴ hash queries yields a DL solver whose proved success is approximately `2^-66` (slightly below `ε²/q = 2^-66`; the tables round). The textbook Schnorr reduction gives the same value **[argued]**. Both reductions are loose in the same way: the square-root loss of the forking lemma.
 - **A flat challenge removes the birthday terms [argued].** [Post 5](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5) asks why the post nests `e = h(e_1, e_2)` instead of hashing everything once. VFLAT, frozen in [attacks-and-variants §2](attacks-and-variants.md#2-frozen-variants), does exactly that. Its argued simulation error has no inner-collision, late-preimage or SUF companion term ([§9 there](attacks-and-variants.md#9-the-flat-challenge-vflat-post-5)). With P-521 surviving, its bound at `qH = 2⁶⁴` is the forking term `2^-163.5`, the same as single P-521 Schnorr with a 256-bit challenge, against about `2^-127` for nested SPEC v0.1. In the secp256k1 direction nothing visible changes. VFLAT is not mechanized; its rows are **[argued]**.
+- **The literal post-1 construction (VSRC) has a kernel-checked bound of the same size.** VSRC's `δᵢ = qS(1/nᵢ + q_h/(nᵢ−1) + q_h/M) + q_h(q_h−1)/2M + 1/M`, with `q_h = qA + 3qS + 3` over its one shared oracle, is checked in Lean for all six games (PRs #29, #31). With P-521 surviving at `qH = 2⁶⁴` it gives about `2^-129`, against about `2^-127` for SPEC v0.1. The two are not directly comparable: the VSRC rows give the adversary `qH` queries **in total**, and SPEC v0.1's rows give `qH` to **each** of three oracles (§2). Its SUF versions use the same `δᵢ`. **[Lean]** for the bound; the inputs are hypothetical.
 - **SUF costs one extra birthday term**, `q_j(q_j−1)/2²⁵⁷`, about `2^-129` at 2⁶⁴ queries. **[proved]**
 - **The secp256k1 residue penalty is not a dual-curve cost.** The fork term uses `2/2²⁵⁶` rather than `1/2²⁵⁶` because the 256-bit challenge is reduced mod `n₁`, so two challenges can share a residue. BIP340 also reduces a 256-bit hash mod `n`, so a byte-level forking analysis of BIP340 would pay the same `2/2²⁵⁶` **[argued]**.
 - **What the numbers do not cover:** O-7 for the broken-curve theorems (C), real curves (as opposed to abstract groups), SHA-256 (as opposed to a random oracle), implementation properties and quantum attackers. See §6.
@@ -27,6 +28,7 @@ Change the inputs and the numbers change. The **comparison** between rows is the
 | Fork shape: DL success `≥ a·(a/q − μᵢ/M)₊`, with `a = (ε − δ)₊`, `q = Qᶜ_A`, `μ₁ = 2`, `μ₂ = 1` | A, B, C and SUF theorems (`_queries` forms) | **[proved]** in abstract groups and the classical ROM. C and SUF-B are relative to the companion-DL oracle (O-7) |
 | Inversion to an upper bound `ε ≤ δ + (qμ/M + √((qμ/M)² + 4q·Adv))/2` | algebra in `reference/concrete_bounds.py` | elementary, not mechanized. A test checks that it is the exact inverse |
 | `Adv^{DL_i}(t) = t²/nᵢ`, with solver time `t = 2·qH` | generic-group lower bound (Shoup), used as a hypothesis | **hypothesis**, not a fact about the real curves. Solver running time is not mechanized; only draw counts are |
+| VSRC rows: `δᵢ = qS(1/nᵢ + q_h/(nᵢ−1) + q_h/M) + q_h(q_h−1)/2M + 1/M`, `q_h = qA + 3qS + 3`; same fork term `μᵢ/M`. One `δᵢ` for L, K, B (C) and all their SUF versions | Lean `Source/Reduction/Error.lean` (`error`, `hashBudget`) and the `_queries` theorems in `Source/Reduction`, `Source/Strong`, `Source/Broken`; [RESULTS](../RESULTS.md) | **[Lean]**: kernel-checked, the **[proved]** label of security-proof.md; transcribed and tested term by term. C and SUF-B are relative to the companion-DL oracle (O-7) |
 | VFLAT rows: `δ_flat,i = Q_S(1/nᵢ + q_f/(nᵢ−1)) + 1/M`, same fork term as SPEC v0.1 | [attacks-and-variants §9](attacks-and-variants.md#9-the-flat-challenge-vflat-post-5) | **[argued]**, not mechanized |
 | Single-curve Schnorr rows | textbook forking reduction (Pointcheval–Stern, Bellare–Neven shape) | **[argued]**, written from memory with representative constants |
 
@@ -36,6 +38,7 @@ Change the inputs and the numbers change. The **comparison** between rows is the
 
 - `qH ∈ {2⁴⁰, 2⁶⁴}` hash queries **for each** hash oracle: secp256k1 inner, P-521 inner and the combiner. So `Q¹_A = Q²_A = Qᶜ_A = qH`. The fork index is `q = Qᶜ_A = qH`.
 - `qS ∈ {2³⁰, 2⁴⁰}` signing queries.
+- **VSRC has one shared oracle.** Its rows use `qA = qH` as the adversary's **total** hash queries (Lean's `qa` counts every adversary hash request) and fork index `q = qA`. That is a third of the hash budget the SPEC v0.1 rows allow. Giving VSRC `3qH` instead would multiply its birthday term by about `((3qH + 3qS)/(qH + 3qS))²` and its fork index by 3. That factor is about 9 (3.2 bits) when `qS ≪ qH`, and 2.25 (1.2 bits) at `qS = qH`.
 - `M = 2²⁵⁶`, `n₁ ≈ 2²⁵⁶` (secp256k1), `n₂ ≈ 2⁵²¹` (P-521), using the exact orders.
 - Adversary time `T_A = qH`, and solver time `t = 2·T_A`: two runs of the adversary. Table work is assumed to fit in that budget, as in [security-proof §10](security-proof.md#10-plain-reading-of-the-bounds).
 - "−log₂ ε" is the exponent of the resulting bound on the forger's success at that budget. It is an **illustration**, not a security level. To use the `t/ε` convention instead, add `log₂ qH`.
@@ -58,25 +61,29 @@ Columns: the forking term `√(q·Adv)`, the fork penalty `q·μ/M` (or `q/h`), 
 | 2^40, 2^30 | dual EUF (A1, B1, C1) | 2^-67.0 | 2^-215.0 | 2^-175.4 | 2^-67.0 | 67.0 |
 | 2^40, 2^30 | dual SUF (all three) | 2^-67.0 | 2^-215.0 | 2^-175.0 | 2^-67.0 | 67.0 |
 | 2^40, 2^30 | VFLAT EUF and SUF [argued] | 2^-67.0 | 2^-215.0 | 2^-186.0 | 2^-67.0 | 67.0 |
+| 2^40, 2^30 | VSRC EUF and SUF [Lean] | 2^-67.0 | 2^-215.0 | 2^-177.0 | 2^-67.0 | 67.0 |
 | 2^40, 2^30 | BIP340-style, hash mod n (byte level) | 2^-67.0 | 2^-215.0 | 2^-185.0 | 2^-67.0 | 67.0 |
 | 2^40, 2^30 | textbook Schnorr on secp256k1, H -> Z_n | 2^-67.0 | 2^-216.0 | 2^-186.0 | 2^-67.0 | 67.0 |
 | 2^40, 2^40 | dual EUF (A1, B1, C1) | 2^-67.0 | 2^-215.0 | 2^-172.7 | 2^-67.0 | 67.0 |
 | 2^40, 2^40 | dual SUF (all three) | 2^-67.0 | 2^-215.0 | 2^-172.4 | 2^-67.0 | 67.0 |
 | 2^40, 2^40 | VFLAT EUF and SUF [argued] | 2^-67.0 | 2^-215.0 | 2^-175.0 | 2^-67.0 | 67.0 |
+| 2^40, 2^40 | VSRC EUF and SUF [Lean] | 2^-67.0 | 2^-215.0 | 2^-172.0 | 2^-67.0 | 67.0 |
 | 2^40, 2^40 | BIP340-style, hash mod n (byte level) | 2^-67.0 | 2^-215.0 | 2^-174.0 | 2^-67.0 | 67.0 |
 | 2^40, 2^40 | textbook Schnorr on secp256k1, H -> Z_n | 2^-67.0 | 2^-216.0 | 2^-175.0 | 2^-67.0 | 67.0 |
 | 2^64, 2^30 | dual EUF (A1, B1, C1) | 2^-31.0 | 2^-191.0 | 2^-127.4 | 2^-31.0 | 31.0 |
 | 2^64, 2^30 | dual SUF (all three) | 2^-31.0 | 2^-191.0 | 2^-127.0 | 2^-31.0 | 31.0 |
 | 2^64, 2^30 | VFLAT EUF and SUF [argued] | 2^-31.0 | 2^-191.0 | 2^-162.0 | 2^-31.0 | 31.0 |
+| 2^64, 2^30 | VSRC EUF and SUF [Lean] | 2^-31.0 | 2^-191.0 | 2^-129.0 | 2^-31.0 | 31.0 |
 | 2^64, 2^30 | BIP340-style, hash mod n (byte level) | 2^-31.0 | 2^-191.0 | 2^-161.0 | 2^-31.0 | 31.0 |
 | 2^64, 2^30 | textbook Schnorr on secp256k1, H -> Z_n | 2^-31.0 | 2^-192.0 | 2^-162.0 | 2^-31.0 | 31.0 |
 | 2^64, 2^40 | dual EUF (A1, B1, C1) | 2^-31.0 | 2^-191.0 | 2^-127.4 | 2^-31.0 | 31.0 |
 | 2^64, 2^40 | dual SUF (all three) | 2^-31.0 | 2^-191.0 | 2^-127.0 | 2^-31.0 | 31.0 |
 | 2^64, 2^40 | VFLAT EUF and SUF [argued] | 2^-31.0 | 2^-191.0 | 2^-152.0 | 2^-31.0 | 31.0 |
+| 2^64, 2^40 | VSRC EUF and SUF [Lean] | 2^-31.0 | 2^-191.0 | 2^-129.0 | 2^-31.0 | 31.0 |
 | 2^64, 2^40 | BIP340-style, hash mod n (byte level) | 2^-31.0 | 2^-191.0 | 2^-151.0 | 2^-31.0 | 31.0 |
 | 2^64, 2^40 | textbook Schnorr on secp256k1, H -> Z_n | 2^-31.0 | 2^-192.0 | 2^-152.0 | 2^-31.0 | 31.0 |
 
-**Reading.** All five rows agree in the (rounded) ε column at every budget. The forking term `√(q·Adv)` dominates, and it is the same expression for BIP340 and for the dual-curve signature. The dual-curve `δ₁` is larger than BIP340's (`2^-127` against `2^-161` to `2^-151` at `qH = 2⁶⁴`), but both lie far below the forking term. The `2^-31` at `qH = 2⁶⁴` is the familiar looseness of forking-lemma proofs for Schnorr, not an attack: the best known attack on either signature is still a discrete log in secp256k1.
+**Reading.** All six rows agree in the (rounded) ε column at every budget. The forking term `√(q·Adv)` dominates, and it is the same expression for BIP340 and for the dual-curve signature. The dual-curve `δ₁` is larger than BIP340's (`2^-127` against `2^-161` to `2^-151` at `qH = 2⁶⁴`), but both lie far below the forking term. The `2^-31` at `qH = 2⁶⁴` is the familiar looseness of forking-lemma proofs for Schnorr, not an attack: the best known attack on either signature is still a discrete log in secp256k1.
 
 ### 3.2 P-521 survives (secp256k1 leaked, attacker-chosen or broken)
 
@@ -86,25 +93,30 @@ Columns: the forking term `√(q·Adv)`, the fork penalty `q·μ/M` (or `q/h`), 
 | 2^40, 2^30 | dual EUF (A2, B2, C2) | 2^-199.5 | 2^-216.0 | 2^-175.4 | 2^-175.4 | 175.4 |
 | 2^40, 2^30 | dual SUF (all three) | 2^-199.5 | 2^-216.0 | 2^-175.0 | 2^-175.0 | 175.0 |
 | 2^40, 2^30 | VFLAT EUF and SUF [argued] | 2^-199.5 | 2^-216.0 | 2^-256.0 | 2^-199.5 | 199.5 |
+| 2^40, 2^30 | VSRC EUF and SUF [Lean] | 2^-199.5 | 2^-216.0 | 2^-177.0 | 2^-177.0 | 177.0 |
 | 2^40, 2^30 | P-521 Schnorr, 256-bit challenge | 2^-199.5 | 2^-216.0 | 2^-256.0 | 2^-199.5 | 199.5 |
 | 2^40, 2^30 | textbook Schnorr on P-521, H -> Z_n | 2^-199.5 | 2^-481.0 | 2^-451.0 | 2^-199.5 | 199.5 |
 | 2^40, 2^40 | dual EUF (A2, B2, C2) | 2^-199.5 | 2^-216.0 | 2^-173.0 | 2^-173.0 | 173.0 |
 | 2^40, 2^40 | dual SUF (all three) | 2^-199.5 | 2^-216.0 | 2^-172.7 | 2^-172.7 | 172.7 |
 | 2^40, 2^40 | VFLAT EUF and SUF [argued] | 2^-199.5 | 2^-216.0 | 2^-256.0 | 2^-199.5 | 199.5 |
+| 2^40, 2^40 | VSRC EUF and SUF [Lean] | 2^-199.5 | 2^-216.0 | 2^-172.4 | 2^-172.4 | 172.4 |
 | 2^40, 2^40 | P-521 Schnorr, 256-bit challenge | 2^-199.5 | 2^-216.0 | 2^-256.0 | 2^-199.5 | 199.5 |
 | 2^40, 2^40 | textbook Schnorr on P-521, H -> Z_n | 2^-199.5 | 2^-481.0 | 2^-440.0 | 2^-199.5 | 199.5 |
 | 2^64, 2^30 | dual EUF (A2, B2, C2) | 2^-163.5 | 2^-192.0 | 2^-127.4 | 2^-127.4 | 127.4 |
 | 2^64, 2^30 | dual SUF (all three) | 2^-163.5 | 2^-192.0 | 2^-127.0 | 2^-127.0 | 127.0 |
 | 2^64, 2^30 | VFLAT EUF and SUF [argued] | 2^-163.5 | 2^-192.0 | 2^-256.0 | 2^-163.5 | 163.5 |
+| 2^64, 2^30 | VSRC EUF and SUF [Lean] | 2^-163.5 | 2^-192.0 | 2^-129.0 | 2^-129.0 | 129.0 |
 | 2^64, 2^30 | P-521 Schnorr, 256-bit challenge | 2^-163.5 | 2^-192.0 | 2^-256.0 | 2^-163.5 | 163.5 |
 | 2^64, 2^30 | textbook Schnorr on P-521, H -> Z_n | 2^-163.5 | 2^-457.0 | 2^-427.0 | 2^-163.5 | 163.5 |
 | 2^64, 2^40 | dual EUF (A2, B2, C2) | 2^-163.5 | 2^-192.0 | 2^-127.4 | 2^-127.4 | 127.4 |
 | 2^64, 2^40 | dual SUF (all three) | 2^-163.5 | 2^-192.0 | 2^-127.0 | 2^-127.0 | 127.0 |
 | 2^64, 2^40 | VFLAT EUF and SUF [argued] | 2^-163.5 | 2^-192.0 | 2^-256.0 | 2^-163.5 | 163.5 |
+| 2^64, 2^40 | VSRC EUF and SUF [Lean] | 2^-163.5 | 2^-192.0 | 2^-129.0 | 2^-129.0 | 129.0 |
 | 2^64, 2^40 | P-521 Schnorr, 256-bit challenge | 2^-163.5 | 2^-192.0 | 2^-256.0 | 2^-163.5 | 163.5 |
 | 2^64, 2^40 | textbook Schnorr on P-521, H -> Z_n | 2^-163.5 | 2^-457.0 | 2^-417.0 | 2^-163.5 | 163.5 |
 
 **Reading.**
+- **VSRC** is limited by its shared-oracle birthday term `q_h(q_h−1)/2²⁵⁷`, about `2^-129` at `qH = 2⁶⁴` with `qH` total queries (§2). It has no separate companion term, so the same row covers SUF. At `qS = qH = 2⁴⁰` the `3qS` signing definitions make its `δ` slightly larger than SPEC v0.1's. **[Lean]**
 - **VFLAT** has the same bound as P-521 Schnorr with a 256-bit challenge at every budget. Its δ is `Q_S(1/n₂ + q_f/(n₂−1)) + 1/2²⁵⁶`, with no term of order `q²/2²⁵⁶`. **[argued]**
 - Single P-521 Schnorr is limited only by its forking term (`2^-163.5` at `qH = 2⁶⁴`).
 - **The 32-byte challenge alone costs nothing visible.** The "P-521 Schnorr, 256-bit challenge" row, a thought experiment, adds a fork penalty `q/2²⁵⁶ = 2^-192` and an unqueried-challenge term `2^-256`. Both are below the forking term.
@@ -181,7 +193,7 @@ Here the reduction is read forwards. Take a forger that succeeds with probabilit
 - **Generic group versus real curves.** `Adv = t²/n` is a hypothesis. The proofs are over abstract groups, and real secp256k1/P-521 arithmetic is not in Lean. Hash functions are modeled as random oracles, not SHA-256.
 - **Running time.** The Lean statements count oracle draws (at most `2(7N+6)`), not time. Solver time `2·qH` is stipulated.
 - **Quantum.** Both curves fall to Shor's algorithm. The proofs are classical ROM only.
-- **Implementation:** nonce generation, side channels, multi-user and multi-key settings, and VSRC beyond the argued transfer ([attacks-and-variants.md](attacks-and-variants.md) §5).
+- **Implementation:** nonce generation, side channels, and multi-user and multi-key settings. VSRC's rows rest on its own Lean theorems; the toy-suite VSRC transfer is still argued ([attacks-and-variants.md](attacks-and-variants.md) §6).
 
 ## 7. Reproduce
 
