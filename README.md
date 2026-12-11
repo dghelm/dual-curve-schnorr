@@ -85,6 +85,7 @@ Updated through Stage 7.6. The checked Lean results below apply to the abstract 
 - [x] **Lean: SUF-CMA (Stage 7.5)** for all six cases, with one extra companion-collision term. [SUF bounds](security/DualCurveSecurity/Strong/REPORT.md)
 - [x] **Attacks and variants (Stage 7.6) [argued].** No break of the literal post-1 variant VSRC was found among the strategies examined; real-parameter attacks were found only on deliberately weakened variants. [Variant study](docs/attacks-and-variants.md)
 - [x] Concrete numbers: the proved bounds at example query budgets, compared with plain Schnorr/BIP340. [Concrete bounds](docs/concrete-bounds.md)
+- [x] **Flat challenge (VFLAT), from post 5 [argued].** Hashing everything once instead of nesting `e = h(e₁, e₂)` transfers every theorem and removes the inner-digest terms; with P-521 surviving its bound matches single P-521 Schnorr. [Variant study §9](docs/attacks-and-variants.md#9-the-flat-challenge-vflat-post-5)
 - [ ] Lean: the A/B/C/SUF reductions for VSRC, the post's literal construction
 - [x] O-7, generic-model evidence for [§9.2](docs/security-proof.md#92-justification): in an independent generic register model, Lean bounds DL in each curve by order (t+1)²/nᵢ even with free companion-DL queries. This does **not** discharge O-7 in the C theorems, whose solvers are not restricted to generic programs. [Feasibility report](security/O7-FEASIBILITY.md)
 - [ ] O-7 for the real curves: excluding correlated, representation-based breaks. Not provable here; an assumption
@@ -147,7 +148,9 @@ The starting idea is Tadge Dryja's (`adiabat`)
 on Delving Bitcoin. The later discussion includes
 [Pieter Wuille's assessment](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/3)
 and Dryja's [edited suggestion](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/2)
-and [follow-up](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/4).
+and [follow-up](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/4),
+and `AdamISZ`'s [question about the nested challenge](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5)
+(studied as the flat variant VFLAT in [attacks-and-variants §9](docs/attacks-and-variants.md#9-the-flat-challenge-vflat-post-5)).
 [SPEC §1](SPEC.md#1-source-normalization) records the discussion, its limits and
 this project's deviations. Expert comments are not security proofs or an
 endorsement of this artifact.
