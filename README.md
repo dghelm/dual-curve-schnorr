@@ -28,7 +28,7 @@ Each case is proved for both ordinary unforgeability (EUF-CMA) and strong unforg
 
 **What is not settled.**
 - **O-7, needed only for C.** A and B reduce to ordinary DL. The broken-curve case C needs DL in the surviving curve to stay hard even with a free DL oracle for the other curve. A written generic-group argument supports this **[argued]** ([§9.2](docs/security-proof.md#92-justification)), and Lean checks its generic-model core ([O7-FEASIBILITY](security/O7-FEASIBILITY.md)). The argument rests on the two groups being independent; their distinct prime orders also mean no nontrivial homomorphism links them. The real risk it leaves open is a *correlated* break: an attack that, by exploiting curve representations, breaks both curves at once. It is an assumption about the real curves, not a theorem here.
-- **The post's literal construction.** The construction as post 1 writes it (one untagged hash and no keys in the combiner, frozen here as VSRC) is covered only by a written transfer argument **[argued]**. No break was found among the strategies examined ([variant study](docs/attacks-and-variants.md)). A Lean proof for VSRC is being worked on.
+- **The post's literal construction.** The construction as post 1 writes it (one untagged hash and no keys in the combiner, frozen here as VSRC) is now kernel-checked for the leaked and attacker-chosen companion-key games (A, B), reducing to ordinary DL with one shared-oracle birthday term ([RESULTS](RESULTS.md#milestone-7-progress)). The broken-curve and SUF games for VSRC are in progress; until then they rest on a written transfer argument **[argued]**. No break was found among the strategies examined ([variant study](docs/attacks-and-variants.md)).
 - **Scope.** The proofs do not cover real curve arithmetic in Lean, concrete bit security, implementation properties, or quantum attackers. Both curves fall to a quantum computer.
 
 **Research artifact: not for production use and not quantum-safe.** This is an
@@ -53,7 +53,7 @@ inventories their hypotheses.
 | **Proved, security reductions** | For either surviving group, the leaked-key and attacker-chosen companion-key games reduce to ordinary DLᵢ, for both EUF-CMA and SUF-CMA. The broken-group games, including SUF-B, reduce to DL_i relative to the companion-DL oracle (O-7, [open]). The bounds use abstract groups and classical random oracles. Lean checks the game adapter, residue-aware fork and scalar-order primalities. | [Bounds and audits](RESULTS.md#milestone-7-progress), [SUF statements](security/DualCurveSecurity/Strong/REPORT.md) |
 | **Tested** | Independent Python real-curve/toy vectors, known answers and expected rejections; Lean toy execution and real-suite envelope/codec/reduction checks. Runtime checks are separate from theorems. | [Executed checks](RESULTS.md#executed-checks), [reference](reference/README.md) |
 | **Argued** | The Stage 7.6 study found no break of the frozen post-1 variant VSRC among the strategies examined. Its transfer of the SPEC bounds to VSRC is a written argument. | [Attacks and variants](docs/attacks-and-variants.md) |
-| **Open** | Assumption O-7 for the real curves; a Lean proof for the literal post-1 variant (VSRC); real-curve arithmetic and concrete bit security; SPEC's open encoding decisions. | [SPEC §9](SPEC.md#9-open-decisions), [O-7](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs) |
+| **Open** | Assumption O-7 for the real curves; Lean C and SUF proofs for the literal post-1 variant (VSRC); real-curve arithmetic and concrete bit security; SPEC's open encoding decisions. | [SPEC §9](SPEC.md#9-open-decisions), [O-7](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs) |
 
 The Lean model uses abstract groups as field modules; it does not encode prime
 order or implement real secp256k1/P-521 arithmetic. Real curve arithmetic exists
@@ -86,7 +86,8 @@ Updated through Stage 7.6. The checked Lean results below apply to the abstract 
 - [x] **Attacks and variants (Stage 7.6) [argued].** No break of the literal post-1 variant VSRC was found among the strategies examined; real-parameter attacks were found only on deliberately weakened variants. [Variant study](docs/attacks-and-variants.md)
 - [x] Concrete numbers: the proved bounds at example query budgets, compared with plain Schnorr/BIP340. [Concrete bounds](docs/concrete-bounds.md)
 - [x] **Flat challenge (VFLAT), from post 5 [argued].** Hashing everything once instead of nesting `e = h(e₁, e₂)` transfers every theorem and removes the inner-digest terms; with P-521 surviving its bound matches single P-521 Schnorr. [Variant study §9](docs/attacks-and-variants.md#9-the-flat-challenge-vflat-post-5)
-- [ ] Lean: the A/B/C/SUF reductions for VSRC, the post's literal construction
+- [x] **Lean: A and B for VSRC**, the post's literal construction with one shared hash. [Report](security/DualCurveSecurity/Source/Reduction/REPORT.md)
+- [ ] Lean: C and SUF for VSRC
 - [x] O-7, generic-model evidence for [§9.2](docs/security-proof.md#92-justification): in an independent generic register model, Lean bounds DL in each curve by order (t+1)²/nᵢ even with free companion-DL queries. This does **not** discharge O-7 in the C theorems, whose solvers are not restricted to generic programs. [Feasibility report](security/O7-FEASIBILITY.md)
 - [ ] O-7 for the real curves: excluding correlated, representation-based breaks. Not provable here; an assumption
 
