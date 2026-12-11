@@ -3,8 +3,9 @@
 The actual frozen VSRC EUF L and K games reduce to ordinary nonzero-instance
 DL in either surviving group. The full T1 + T2 + T3 chain is kernel-checked;
 there is no assumed extraction, replay reachability or game-hop premise.
-All new implementation files are under `Source/Reduction/`. Phase 1 definitions,
-core Lean, shared umbrellas and other lanes' files are unchanged.
+All new implementation files are under `Source/Reduction/`. The parent-authorized
+umbrella and central audit imports integrate them into the default security build.
+Phase 1 definitions, core Lean and other lanes' implementation files are unchanged.
 
 ## Statements and loss
 
@@ -120,7 +121,12 @@ implementations, not proof replacements. Runtime overrides do not establish
 executable correctness. Disk after validation: security/.lake 8.9 GiB,
 root .lake 236 MiB. Build outputs and logs remain untracked.
 
-The parent should append `Source.Reduction.All` / `Source.Reduction.Checks` to
-the shared integration imports and record these results in RESULTS. This PR
-leaves shared files untouched as instructed, so the named standalone targets
-above are needed to validate this new proof tree before that integration.
+The parent authorized the shared integration imports before merge:
+`DualCurveSecurity.lean` publicly imports `Source.Reduction.All`, and central
+`AxiomsCheck.lean` imports `Source.Reduction.Checks`. Thus the default
+`lake build DualCurveSecurity SecurityChecks` builds the new tree and runs its
+expanded audit. The default scoped build passed after this integration: 8875
+jobs, 12.91 s wall time, maximum RSS 4112688 KiB. Central AxiomsCheck
+reports the same 4706 roots, 45158 dependencies, standard axioms only and
+93 runtime attributes. The parent retains RESULTS/README/ASSUMPTIONS updates; those
+files are untouched here. The PR records the scoped post-integration rerun.
