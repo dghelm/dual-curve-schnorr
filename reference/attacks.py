@@ -125,7 +125,7 @@ def zero_residue_forgery(suite, P1b, x2, seed, max_trials=1 << 22):
 
 
 def digest_hit_forgery(variant, suite, game, qs, x1, x2, seed, msg=b"repeated message",
-                       max_trials=1 << 22):
+                       max_trials=1 << 22, nonces=None, r0=None):
     """Section 10 (R8). Surviving group 2 (P-521); companion group 1 (secp256k1).
 
     The signer signs the same message `qs` times with fresh nonces. The adversary
@@ -143,31 +143,37 @@ def digest_hit_forgery(variant, suite, game, qs, x1, x2, seed, msg=b"repeated me
 
     Returns (forged, pk1_bytes, sig, trials, hit) where hit says whether a digest
     hit occurred (a hit can still be rejected, e.g. "key" against a keyed combiner).
+    In "suf" mode the signer's own commitments are skipped (they would only replay a
+    signing reply), and success requires a signature different from every reply.
+    In "key" mode success requires P_1' != P_1.
     Expected trials per hit: about 2^b / qs at digest width b."""
     g1, g2 = suite.g1, suite.g2
     rng = random.Random(seed)
     P1, P2 = g1.mul(x1, g1.G), g2.mul(x2, g2.G)
-    sigs = []
-    for _ in range(qs):
-        k1, k2 = rng.randrange(1, g1.n), rng.randrange(1, g2.n)
+    sigs, signer_R1 = [], []
+    for k1, k2 in nonces or [(rng.randrange(1, g1.n), rng.randrange(1, g2.n)) for _ in range(qs)]:
         sig, _, _ = variant.sign(suite, x1, x2, k1, k2, b"", msg)
         R1 = g1.mul(k1, g1.G)
         sigs.append((sig, variant.inner_digest(suite, 1, R1, P1, b"", msg)))
+        signer_R1.append(R1)
     target = {d: k for k, (_, d) in enumerate(sigs)}
+    issued = {sig for sig, _ in sigs}
+    own = {g1.ser(R) for R in signer_R1}
     x = x1 if game == "suf" else rng.randrange(1, g1.n)
     Pc = g1.mul(x, g1.G)
-    r = rng.randrange(1, g1.n)
+    r = r0 if r0 is not None else rng.randrange(1, g1.n)
     R = g1.mul(r, g1.G)
     for t in range(1, max_trials + 1):
         d = variant.inner_digest(suite, 1, R, Pc, b"", msg)
-        if d in target:
+        if d in target and not (game == "suf" and g1.ser(R) in own):
             sig, _ = sigs[target[d]]
             _, s2, e = dcs.split_sig(suite, sig)
             c1, _ = variant.residues(suite, e)
             s1 = (r + c1 * x) % g1.n
             forged = s1.to_bytes(g1.scalar_width, "big") + s2.to_bytes(g2.scalar_width, "big") + e
             ok = variant.verify(suite, g1.ser(Pc), g2.ser(P2), b"", msg, forged) == dcs.ACCEPT
-            return ok and forged != sig, g1.ser(Pc), forged, t, True
+            fresh = forged not in issued if game == "suf" else Pc != P1
+            return ok and fresh, g1.ser(Pc), forged, t, True
         r = r + 1 if r + 1 < g1.n else 1
         R = g1.add(R, g1.G) if r != 1 else g1.G
     return False, g1.ser(Pc), None, max_trials, False

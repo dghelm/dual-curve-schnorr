@@ -171,6 +171,17 @@ class TestAttacks(unittest.TestCase):
             ok, pk1, sig, trials, hit = attacks.digest_hit_forgery(v, dcs.REAL, "suf", 4, 0x1234567, 0x7654321, seed=5)
             self.assertTrue(hit and ok, v.name)
 
+    def test_digest_hit_skips_replay(self):
+        """R8 regression: grinding that starts at a signer's own commitment must not
+        count the replayed signing reply as an SUF win."""
+        ok, _, sig, _, hit = attacks.digest_hit_forgery(
+            V.VDIG(8), dcs.REAL, "suf", 2, 0x1234567, 0x7654321, seed=0,
+            nonces=[(22, 11), (7, 11)], r0=22)
+        replies = {V.VDIG(8).sign(dcs.REAL, 0x1234567, 0x7654321, k1, k2, b"", b"repeated message")[0]
+                   for k1, k2 in ((22, 11), (7, 11))}
+        self.assertTrue(hit and ok)
+        self.assertNotIn(sig, replies)
+
     def test_digest_hit_changed_key(self):
         """R8, changed companion key: accepted by the keyless VSRCDIG(8) combiner and
         rejected by the keyed VDIG(8) combiner even after a digest hit."""
