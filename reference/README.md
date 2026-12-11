@@ -16,7 +16,7 @@ It uses only the Python standard library. SHA-256 comes from `hashlib`. The test
 | `test_curves.py` | Curve constants against SEC 2 v2.0, primality, `n·G = O` (without reducing the scalar), cofactor 1 by the Hasse bound, SEC1 round trips and rejections, all BIP340 vectors (sign and verify), and public keys cross-checked with OpenSSL |
 | `test_scheme.py` | Transcript bytes rebuilt by hand from SPEC §4.3, challenge residues, random sign/verify round trips, rejection precedence, `BadInputLength`, signing preconditions |
 | `test_vectors.py` | Vector files are fresh, follow the schema, cover every SPEC §8 category, and re-verify |
-| `variants.py` | Frozen milestone-7.6 variants (V0, VSRC, VNOKEY, VRED, VTRUNC(b), VZREJ, VSHARED, VNORANGE, VRESCMP); definitions in `docs/attacks-and-variants.md` §2 |
+| `variants.py` | Frozen milestone-7.6 variants (V0, VSRC, VNOKEY, VRED, VTRUNC(b), VZREJ, VSHARED, VNORANGE, VRESCMP, VFLAT, VFLATSRC) and SHA-256 compression counts for the nested and flat challenges; definitions in `docs/attacks-and-variants.md` §2 |
 | `attacks.py` | Attack experiments R1–R3, R5–R7 and the encoding scan (`docs/attacks-and-variants.md` §3–§4). `--scaling --seeds 32` prints the scaling table |
 | `concrete_bounds.py` | Evaluates the proved bounds (`δᵢ`, `δStrong_i`, fork shape) at example budgets beside single-curve Schnorr; prints the tables in `docs/concrete-bounds.md`. Arithmetic only, with a hypothetical generic DL advantage |
 | `test_concrete_bounds.py` | The bound formulas against RESULTS, the exact inversion, the `security-proof.md` §10 values, and that `docs/concrete-bounds.md` matches the script's output |
@@ -27,12 +27,12 @@ It uses only the Python standard library. SHA-256 comes from `hashlib`. The test
 From the repository root:
 
 ```bash
-python3 -I -m unittest discover -s reference -p 'test_*.py'   # 81 tests, about 17 s
+python3 -I -m unittest discover -s reference -p 'test_*.py'   # 88 tests, about 19 s
 python3 -I reference/gen_vectors.py                            # regenerate vectors/
 python3 -I reference/gen_vectors.py --check                    # fail if vectors/ is stale
 ```
 
-Last run: 2026-12-11, Python 3.14.8 and OpenSSL 3.6.5. All 81 tests passed and none were skipped. No linter is installed on this machine, so the only static check was `python3 -W error -m py_compile`.
+Last run: 2026-12-11, Python 3.14.8 and OpenSSL 3.6.5. All 88 tests passed and none were skipped. No linter is installed on this machine, so the only static check was `python3 -W error -m py_compile`.
 
 ## Evidence sources
 

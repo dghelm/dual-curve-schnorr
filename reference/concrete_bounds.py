@@ -90,6 +90,19 @@ def delta_strong(i: int, qa_i: int, qa_c: int, qa_j: int, qs: int) -> Fraction:
     return delta(i, qa_i, qa_c, qs) + companion_term(qa_j, qs)
 
 
+def delta_flat(i: int, qa_f: int, qs: int) -> Fraction:
+    """VFLAT simulation error, [argued] (attacks-and-variants §9), not mechanized.
+
+    delta_flat_i = Q_S(1/n_i + q_f/(n_i-1)) + 1/M, q_f = qa_f + qs + 1: the
+    identity abort, the programmed flat input already defined (it contains the
+    uniform nonzero R_i), and an unqueried challenge. No inner-collision,
+    late-preimage, combiner-programming or SUF companion term.
+    """
+    n = ORDER[i]
+    q_f = qa_f + qs + 1
+    return Fraction(qs, n) + Fraction(qs * q_f, n - 1) + Fraction(1, M)
+
+
 # --- Fork shape and its inversion -------------------------------------------
 
 def dl_lower(eps: Fraction, err: Fraction, q: int, penalty: Fraction) -> Fraction:
@@ -155,6 +168,8 @@ def rows(i: int, qh: int, qs: int) -> list[Row]:
         Row(f"dual EUF (A{i}, B{i}, C{i})", delta(i, qh, qh, qs), qh,
             Fraction(MU[i], M), n),
         Row(f"dual SUF (all three)", delta_strong(i, qh, qh, qh, qs), qh,
+            Fraction(MU[i], M), n),
+        Row("VFLAT EUF and SUF [argued]", delta_flat(i, qh, qs), qh,
             Fraction(MU[i], M), n),
     ]
     if i == 1:

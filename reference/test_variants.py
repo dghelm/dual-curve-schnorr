@@ -36,7 +36,7 @@ class TestVariantDefinitions(unittest.TestCase):
         for suite in (dcs.TOY, dcs.REAL):
             for v in V.ALL_FIXED + (V.VTRUNC(64),):
                 with self.subTest(suite=suite.name, variant=v.name):
-                    ctx = b"" if v.kind == "src" else b"c"
+                    ctx = b"" if v.no_context() else b"c"
                     out = sign(v, suite, ctx=ctx)
                     self.assertIsNotNone(out)
                     sig, P1, P2 = out
@@ -75,6 +75,46 @@ class TestVariantDefinitions(unittest.TestCase):
             sign(V.VSRC, dcs.REAL, ctx=b"c")
         sig, P1, P2 = sign(V.VSRC, dcs.REAL)
         self.assertEqual(V.VSRC.verify(dcs.REAL, P1, P2, b"c", b"m", sig), V.CONTEXT_UNSUPPORTED)
+
+    def test_flat_transcript_by_hand(self):
+        """VFLAT: one tagged hash over R_1, R_2, P_1, P_2 and SPEC's message block."""
+        import hashlib
+        sig, P1, P2 = sign(V.VFLAT, dcs.REAL, ctx=b"c")
+        R1 = dcs.SECP256K1.ser(dcs.SECP256K1.mul(7, dcs.SECP256K1.G))
+        R2 = dcs.P521.ser(dcs.P521.mul(11, dcs.P521.G))
+        tag = hashlib.sha256(b"DCS/v0/secp256k1+P-521/SHA-256/flat").digest()
+        M = (1).to_bytes(4, "big") + b"c" + (1).to_bytes(8, "big") + b"m"
+        self.assertEqual(len(R1 + R2 + P1 + P2), 200)
+        self.assertEqual(sig[-32:], hashlib.sha256(tag + tag + R1 + R2 + P1 + P2 + M).digest())
+
+    def test_flatsrc_transcript_by_hand(self):
+        import hashlib
+        sig, P1, P2 = sign(V.VFLATSRC, dcs.REAL)
+        R1 = dcs.SECP256K1.ser(dcs.SECP256K1.mul(7, dcs.SECP256K1.G))
+        R2 = dcs.P521.ser(dcs.P521.mul(11, dcs.P521.G))
+        self.assertEqual(sig[-32:], hashlib.sha256(R1 + R2 + P1 + P2 + b"m").digest())
+        with self.assertRaises(dcs.SigningError):
+            sign(V.VFLATSRC, dcs.REAL, ctx=b"c")
+        self.assertEqual(V.VFLATSRC.verify(dcs.REAL, P1, P2, b"c", b"m", sig), V.CONTEXT_UNSUPPORTED)
+
+    def test_flat_domain_overhead(self):
+        """VFLAT's single input has overhead 276 (real) / 88 (toy), against v0.1's 210 / 84."""
+        for suite, d_flat, d_v0 in ((dcs.REAL, 276, 210), (dcs.TOY, 88, 84)):
+            self.assertEqual(dcs.inner_overhead(suite), d_v0)
+            top = dcs.SHA256_MAX_INPUT - d_flat
+            self.assertTrue(V.VFLAT.lengths_ok(suite, 0, top))
+            self.assertFalse(V.VFLAT.lengths_ok(suite, 0, top + 1))
+            self.assertTrue(V.V0.lengths_ok(suite, 0, top + 1))
+
+    def test_flat_hashes_message_once(self):
+        """Nested v0.1 hashes M twice plus a fixed combiner; VFLAT hashes it once.
+        Convention: SHA-256(tag) cached, 64-byte tag prefix blocks counted."""
+        cb = V.challenge_blocks
+        self.assertEqual((cb("v0", dcs.REAL, 0, 32), cb("flat", dcs.REAL, 0, 32)), (11, 5))
+        self.assertEqual((cb("v0", dcs.REAL, 0, 10**6), cb("flat", dcs.REAL, 0, 10**6)),
+                         (31261, 15630))
+        self.assertEqual(V.sha256_blocks(55), 1)
+        self.assertEqual(V.sha256_blocks(56), 2)
 
     def test_red_differs_only_above_n1(self):
         """VRED and V0 differ exactly when the combiner output c >= n_1."""

@@ -109,6 +109,33 @@ class TestComparators(unittest.TestCase):
         self.assertGreater(M, cb.N1)
 
 
+class TestFlat(unittest.TestCase):
+    def test_delta_flat_formula(self):
+        for i in (1, 2):
+            n = cb.ORDER[i]
+            for qa, qs in [(0, 0), (5, 3), (2**64, 2**40)]:
+                q_f = qa + qs + 1
+                want = qs * Fraction(1, n) + Fraction(qs * q_f, n - 1) + Fraction(1, M)
+                self.assertEqual(cb.delta_flat(i, qa, qs), want)
+
+    def test_flat_has_no_birthday_terms(self):
+        # VFLAT's delta is below every nested term of order q^2/2^256.
+        qh, qs = 2**64, 2**40
+        for i in (1, 2):
+            t = cb.delta_terms(i, qh, qh, qs)
+            self.assertLess(cb.delta_flat(i, qh, qs), t["inner_collision"])
+
+    def test_flat_p521_matches_single_p521_256bit(self):
+        for lh, ls in cb.BUDGETS:
+            qh, qs = 2**lh, 2**ls
+            adv = cb.generic_adv(2 * qh, cb.N2)
+            r = {x.label: x for x in cb.rows(2, qh, qs)}
+            flat, single = r["VFLAT EUF and SUF [argued]"], r["P-521 Schnorr, 256-bit challenge"]
+            ef = cb.eps_upper(adv, flat.err, flat.q, flat.penalty)
+            es = cb.eps_upper(adv, single.err, single.q, single.penalty)
+            self.assertLess(abs(float(cb.log2(ef) - cb.log2(es))), 0.01)
+
+
 class TestNumbers(unittest.TestCase):
     def test_security_proof_section10_values(self):
         # security-proof.md section 10: q_F = 2^64, t_S = 2^65, Q_S = 2^30.
