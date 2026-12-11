@@ -10,12 +10,12 @@ Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-10, against [SPEC
 
 ## Labels
 
-- **[proved]** A kernel-checked Lean statement proves it. The statement is cited by name. Lean statements whose build is not yet recorded in RESULTS.md are marked *pending*.
+- **[proved]** A kernel-checked Lean statement proves it. The statement is cited by name, and its build is recorded in RESULTS.md. Statements not yet recorded there are marked *pending*; none is at present.
 - **[argued]** A written argument in this file supports it. No machine has checked that argument. Literature is cited from memory and is not captured in this repository.
 - **[open]** Neither of the above.
 - **[expert claim]** A published statement by a named expert, quoted verbatim with a link to the post (see [sources](sources.md)). It records an opinion and carries no argument or proof here. It never upgrades another label, and nothing in this document depends on it.
 
-**Nothing in this file is [proved] beyond the cited Lean statements.** Theorem A_2 (§4) is mechanized ([proved, pending]). Every other theorem in §4–§5 is **[argued]** until the Proof lane mechanizes it. Runtime experiments (§7) are measurements on specific inputs. They are never proofs.
+**Nothing in this file is [proved] beyond the cited Lean statements.** Theorem A_2 (§4) is **[proved]**: `SecondReduction.theorem_A₂` and its corollaries, recorded in RESULTS.md (PR #10) with the build record in [security/STAGE72.md](../security/STAGE72.md). Lemma F (§3) is **[proved]** under VCVio's `PathCfReachable` premise: `le_prEvent_residueFork` and `le_prEvent_secp256k1_residueFork` in `security/DualCurveSecurity/ResidueFork.lean` (RESULTS.md, PR #7). Every other theorem in §4–§5 is **[argued]** until the Proof lane mechanizes it. Runtime experiments (§7) are measurements on specific inputs. They are never proofs.
 
 ## 1. Setting and notation
 
@@ -24,7 +24,7 @@ Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-10, against [SPEC
 - **Domain** `𝒟`: the `(ctx, m)` allowed by SPEC §4.2. Sign returns `⊥` outside `𝒟`, and Verify rejects there.
 - **Oracles** (H-ROM): `H_1`, `H_2` and `H_c` are independent, lazily sampled random functions into `{0,1}^256`. Write `M := 2^256`.
 - **Residue maps** `φ_i : {0,1}^256 → F_i`, with `φ_i(e) = int_be(e) mod n_i`. The **maximum fiber** is `μ_i := max_r |φ_i^{-1}(r)|`.
-  - Real suite: `μ_2 = 1`, because `n_2 > M` and `φ_2` is injective (`DCS.real_second_reduction_identity`, **[proved, pending]**). `μ_1 = 2`, because `n_1 < M < 2n_1` (`DCS.real_challenge_residue_collision` exhibits a fiber of size 2, **[proved, pending]**; the bound `μ_1 ≤ 2` is **[argued]**, by counting). `reference/test_variants.py::TestResidueFibers` checks these inequalities on the real orders.
+  - Real suite: `μ_2 = 1`, because `n_2 > M` and `φ_2` is injective (`DCS.real_second_reduction_identity`, **[proved]** (RESULTS.md)). `μ_1 = 2`, because `n_1 < M < 2n_1` (`DCS.real_challenge_residue_collision` exhibits a fiber of size 2, **[proved]** (RESULTS.md); the bound `μ_1 ≤ 2` is **[argued]**, by counting). `reference/test_variants.py::TestResidueFibers` checks these inequalities on the real orders.
   - For any fixed `r`, `Pr_{e ← {0,1}^256}[φ_i(e) = r] ≤ μ_i / M`.
 - **Transcript** `T(R_1, R_2, P_1, P_2, ctx, m)`: `h_i = H_i(u_i(R_i, P_i, ctx, m))`, then `e = H_c(X)` with **combiner input** `X = ser_1 P_1 ‖ ser_2 P_2 ‖ h_1 ‖ h_2`.
 
@@ -124,7 +124,7 @@ One harmless difference: the VCVio signing log also records out-of-domain querie
 4. Succeed iff `J' = J` and `φ(ρ_J) ≠ φ(ρ'_J)`.
 
 **Lemma F.** For any `φ : {0,1}^256 → F` with maximum fiber `μ`,
-`frk := Pr[Fork succeeds] ≥ acc · (acc/q_F − μ/M)`. **[argued]**
+`frk := Pr[Fork succeeds] ≥ acc · (acc/q_F − μ/M)`. **[proved]** under VCVio's `PathCfReachable` premise: `le_prEvent_residueFork`, and for secp256k1 `secp256k1_fiber_le_two` and `le_prEvent_secp256k1_residueFork` (`security/DualCurveSecurity/ResidueFork.lean`; RESULTS.md, PR #7). The written proof below remains the explanation.
 
 *Proof.*
 - **Replay step.** Fix `t`, and let `s` be the prefix up to the `t`-th focus occurrence, distributed as in an unconditioned first run (not conditioned on `J = t`). On executions with fewer than `t` focus occurrences, set `p_t(s) := 0`; they contribute nothing to either side. Conditional on `s`, the first-run continuation and the second completion are independent and identically distributed. So `Pr[J = J' = t | s] = p_t(s)²`, where `p_t(s) = Pr[J = t | s]`. By Jensen's inequality and then Cauchy–Schwarz over `t`, `Pr[J = J' ≥ 1] = Σ_t E[p_t(s)²] ≥ Σ_t Pr[J = t]² ≥ acc²/q_F`. VCVio's `le_prEvent_isSome_contextFork` proves the version that also subtracts equal focused answers: `acc·(acc/q_F − 1/M)`. Its selector has `qb + 1` slots, so for that statement `q_F = qb + 1`.
@@ -155,7 +155,7 @@ Adv^{DL_i}(S_A) ≥ acc · (acc/q_F − μ_i/M)        (T2 + T3: fork and extrac
 
 where `acc` is the selection probability of one unforked run of `𝒜_A` (§4.1). Subtraction is truncated at zero, as in VCVio's `ℝ≥0∞` statements.
 
-**A_2** (P-521 survives, Lean `side = .second`) is the case `μ_2 = 1`, where VCVio's fork bound applies without the residue correction. **Mechanized: [proved, pending]** as `SecondReduction.theorem_A₂` and its corollaries (§4.0, "Theorem A_2 in Lean"). The group-operation cost account stays [argued]. **A_1** (secp256k1 survives, Lean `side = .first`) is the case `μ_1 = 2`, and is the residue-aware extraction case.
+**A_2** (P-521 survives, Lean `side = .second`) is the case `μ_2 = 1`, where VCVio's fork bound applies without the residue correction. **Mechanized: [proved]** as `SecondReduction.theorem_A₂` and its corollaries (RESULTS.md; [security/STAGE72.md](../security/STAGE72.md); §4.0, "Theorem A_2 in Lean"). The group-operation cost account stays [argued]. **A_1** (secp256k1 survives, Lean `side = .first`) is the case `μ_1 = 2`, and is the residue-aware extraction case.
 
 No hardness assumption on `𝔾_j` is used. The theorem needs `𝔾_j`'s algebra, honest independent key generation (N-X), samplers for `F_j^×`, and efficient group operations. In the Lean suite these are the explicit primality, cyclicity, encoding and sampler hypotheses.
 
@@ -215,7 +215,7 @@ Two presentation differences, neither of which affects the result:
 
 The terms match `δ_2` in Theorem A_i exactly, with no term for `H_1`. **[argued]**
 
-**Theorem A_2 in Lean (T1 and top-level review, 2026-12-10): AGREE.** **[proved, pending]**: kernel-checked in the Proof lane's sources, with the build not yet recorded in RESULTS.md. All in `security/DualCurveSecurity/`:
+**Theorem A_2 in Lean (T1 and top-level review, 2026-12-10): AGREE.** **[proved]**: kernel-checked and recorded in RESULTS.md (PR #10, 86bffb6), with build and audit details in [security/STAGE72.md](../security/STAGE72.md). All in `security/DualCurveSecurity/`:
 
 | Written (§4) | Lean | Correspondence |
 |---|---|---|
@@ -236,6 +236,14 @@ Nothing is silently dropped. Three differences in proof route leave the bound un
 The remaining hypotheses are explicit and match §1: real-order primality as `Fact`, abstract groups and modules with decidable equality, bijective generator actions (with nonzero generators and faithful actions in `Component`), and injective fixed-width encodings. The samplers are defined instances with proved distribution laws, not caller-supplied assumptions, and independent key generation is part of the game.
 
 **Not covered by this theorem:** A_1, B_i, C_i, SUF, concrete curves, and time bounds.
+
+**Anticipated A_1 statement (secp256k1 survives, Lean `side = .first`).** Written 2026-12-10, before the Proof lane started A_1. **[argued]** It is the A_2 template with these changes:
+
+- **Error term.** `δ_1 = Q_S(1/n_1 + q_1/(n_1 − 1) + q_c/M) + q_1(q_1 − 1)/(2M) + q_1 q_c/M + 1/M`, with `q_1 = Q^A_1 + Q_S + 1` and `q_c = Q^A_c + Q_S + 1`. The hypotheses are structural bounds on `H_1`, `H_c` and Sign, with no `H_2` bound. Since `n_1 < M`, the term `q_1/(n_1 − 1)` is slightly larger than `q_1/M`.
+- **Fork term.** `acc(acc/q_F − 2/M)`, with `μ_1 = 2`. This is the VCVio bound `acc(acc/q_F − 1/M)` minus `Pr[J ≥ 1 ∧ e ≠ e' ∧ e ≡ e' (mod n_1)] ≤ acc/M`. For each fixed `e`, at most one other 256-bit value has the same residue, because `n_1 < 2^256 < 2n_1`. That is Lemma F (§3): `le_prEvent_secp256k1_residueFork`, kernel-checked (PR #7), with the full A_1 reduction still to discharge `PathCfReachable`. The composed form is `a(a/q_F − 2/M) ≤ Adv^{DL_1}` with `a = (ε − δ_1)₊`.
+- **Simulator.** Sign samples `e` uniform and `s_1 ← F_1`, sets `R_1 = s_1 G_1 − (e mod n_1) P_1`, and aborts on `R_1 = O`, which happens with probability exactly `1/n_1`. It aborts on an already-defined `H_1` point and on a program failure. Component 2 is honest, with `k_2 ← F_2^×` and `c_2 = int(e)`. The residue `e mod n_1` is not uniform on `F_1` (two preimages for small residues), but the real signer derives it from the same uniform `e`, so no extra term arises.
+- **Late and collision flags must target `h_1`.** In the combiner input `ser_1 P_1 (33) ‖ ser_2 P_2 (67) ‖ h_1 (32) ‖ h_2 (32)`, the `h_1` field is bytes `[100, 132)`. The A_1 analogue of `secondField b = b.drop 132` must be `(b.drop 100).take 32`. On a well-formed 164-byte input, plain `drop 100` yields 64 bytes, which never equal a 32-byte digest, so the late flag would miss matches against well-formed combiner inputs.
+- **Extraction.** A successful fork needs `e mod n_1 ≠ e' mod n_1`, not merely `e ≠ e'`. The extractor divides by `(e − e') mod n_1`. `DCS.real_challenge_residue_collision` shows the residue condition is strictly stronger than the raw one. This is the reason VCVio's `SpeciallySound` cannot be used.
 
 **Not in this statement.** Bounds on running time beyond the query count, multi-user security, SUF, and tightness.
 
@@ -306,7 +314,7 @@ Suppose `Fork` succeeds. By the contextual fork, both runs share the whole execu
 1. The `X*` of both runs is the same string. In particular `h_i*` is the same in both. **[argued]**
 2. In each run, `u*` was first evaluated before `X*` (fixing lemma), so it lies in the common prefix of the `H_i` table. If the two runs' `u*` differed, run 1's table would hold two inputs with output `h_i*`, which is `Coll_i` in run 1. So both runs have the same `u*`. Since `u_i` is injective, they also have the same `R'_i`, `P_i` and `(ctx*, m*)`. **[argued]**
 3. Verify accepted in both runs, and `e* = H_c(X*)` is `ρ_J` in run 1 and `ρ'_J` in run 2. So `s_i G_i = R + φ_i(ρ_J) P_i` and `s_i' G_i = R + φ_i(ρ'_J) P_i`, with the same `R = R'_i` and the same `P_i`.
-4. Fork success gives `φ_i(ρ_J) ≠ φ_i(ρ'_J)`. Then `x = (φ_i(ρ_J) − φ_i(ρ'_J))^{-1}(s_i − s_i')` satisfies `x G_i = P_i = Y`. This is `DCS.extract_secret` / `DCS.extract_response` in `Statements/Extraction.lean`: **[proved, pending]**. Its premises are exactly the `ResponseRelation` facts of step 3 and `c − d ≠ 0`.
+4. Fork success gives `φ_i(ρ_J) ≠ φ_i(ρ'_J)`. Then `x = (φ_i(ρ_J) − φ_i(ρ'_J))^{-1}(s_i − s_i')` satisfies `x G_i = P_i = Y`. This is `DCS.extract_secret` / `DCS.extract_response` in `Statements/Extraction.lean`: **[proved]** (RESULTS.md). Its premises are exactly the `ResponseRelation` facts of step 3 and `c − d ≠ 0`.
 
 So `Adv^{DL_i}(S) ≥ frk ≥ acc(acc/q_F − μ_i/M)`. ∎ **[argued]**
 
@@ -378,7 +386,7 @@ Every check uses only `𝒜`'s own tables, `Q` and the order of evaluations.
 
 **Forking and extraction (as §4.4).** Apply Lemma F to `𝒜^K` with `φ = φ_i`. If the fork succeeds:
 1. Both runs share the prefix before the `J`-th focus occurrence, which is the first definition of `X*`. So `X*` is the same string in both runs. Its slot-`j` field is fixed, so **both runs output the same `P_j*`**. In particular both runs fall in the same case of Lemma B. **[argued]**
-2. Steps 2–4 of §4.4 apply verbatim. They use only `u*`, `R'_i`, `P_i` and the `i`-th response relation, and `P_j*` appears in none of them. `DCS.extract_secret` gives `x` with `x G_i = Y`. **[proved, pending]** for the extraction step, and **[argued]** for the rest.
+2. Steps 2–4 of §4.4 apply verbatim. They use only `u*`, `R'_i`, `P_i` and the `i`-th response relation, and `P_j*` appears in none of them. `DCS.extract_secret` gives `x` with `x G_i = Y`. **[proved]** (RESULTS.md) for the extraction step, and **[argued]** for the rest.
 
 Hence `Adv^{DL_i}(S) ≥ frk ≥ acc(acc/q_F − μ_i/M)`, with `acc` bounded as stated. ∎ **[argued]**
 
@@ -466,7 +474,7 @@ Each mean is over 32 seeds. Under the geometric approximation of R1 and R2, whic
 
 **R5. Residue-comparing verifier (separation, toy only).** This is a hypothetical verifier that accepts when the recomputed residues `(c_1, c_2)` match, instead of the bytes.
 - In the toy suite it accepts vector `toy-hashed-e-partner-minus-n1n2`, a second signature for the same message, so it breaks SUF.
-- In the real suite the joint map `e ↦ (c_1, c_2)` is injective, because `c_2 = int(e)` (`DCS.real_second_reduction_identity`, **[proved, pending]**). So that verifier is equivalent to V0's.
+- In the real suite the joint map `e ↦ (c_1, c_2)` is injective, because `c_2 = int(e)` (`DCS.real_second_reduction_identity`, **[proved]** (RESULTS.md)). So that verifier is equivalent to V0's.
 - The separation therefore does **not** survive real parameters. **[argued]** Byte comparison (SPEC §7 step 6) avoids the question entirely.
 
 ## 8. Transfer map

@@ -117,8 +117,8 @@ This sketch follows the standard Pointcheval–Stern and Bellare–Neven forking
 
    Before the fork point the two runs are identical, so `X*`, and hence `R_i*` and `P_i` (step 4), are common to both. The adversary's control over `P_j*` and `h_j*` has been spent by then: those values sit inside `X*`. **[argued]** This is the precise sense in which the broken component's contribution acts as an "opaque tag", as the source post suggested.
 6. **Extract.** The two forgeries satisfy `Rel_i(R_i*, c_i, s_i)` and `Rel_i(R_i*, c_i', s_i')`. If `c_i ≠ c_i'`, then `x_i = (s_i − s_i') / (c_i − c_i')`.
-   - Algebraic extraction from two such relations with a nonzero residue difference: **[proved, pending the RESULTS.md build record]**. See `DCS.extract_response` and `DCS.extract_secret` in `Statements/Extraction.lean`. Their premise `ResponseRelation C p r c s` is `Rel_i` with an externally supplied challenge, and their premise `c − d ≠ 0` is the residue condition. `DCS.toy_extraction_witness` in `Statements/Witnesses.lean` shows that these premises can be satisfied.
-   - The probability that `c_i = c_i'` for independent uniform 256-bit `e ≠ e'`: for `i = 2` in the real suite `c_2 = c`, so this is 0. That `c_2 = c` is **[proved, pending]** as `DCS.real_second_reduction_identity`. That distinct `e` can share `c_1` is **[proved, pending]** as `DCS.real_challenge_residue_collision`, with the pair `(0, n_1)`. For `i = 1`, let `M = 2^256` and `Δ = M − n_1 ≈ 2^128.3`. Each of the `Δ` residues below `Δ` has two preimages and every other residue has one. For uniformly random *distinct* `e, e'`, `Pr[c_1 = c_1'] = 2Δ/(M(M−1)) ≈ 2^−383`. **[argued]** The forked challenge is not an independent uniform pair conditioned on success, though. The bound a fork can use is the worst case: given any `e`, at most one other `e'` shares its residue, so a fresh uniform `e'` collides with probability at most `1/M = 2^−256` per fork. **[argued]**
+   - Algebraic extraction from two such relations with a nonzero residue difference: **[proved]** (RESULTS.md). See `DCS.extract_response` and `DCS.extract_secret` in `Statements/Extraction.lean`. Their premise `ResponseRelation C p r c s` is `Rel_i` with an externally supplied challenge, and their premise `c − d ≠ 0` is the residue condition. `DCS.toy_extraction_witness` in `Statements/Witnesses.lean` shows that these premises can be satisfied.
+   - The probability that `c_i = c_i'` for independent uniform 256-bit `e ≠ e'`: for `i = 2` in the real suite `c_2 = c`, so this is 0. That `c_2 = c` is **[proved]** (RESULTS.md) as `DCS.real_second_reduction_identity`. That distinct `e` can share `c_1` is **[proved]** (RESULTS.md) as `DCS.real_challenge_residue_collision`, with the pair `(0, n_1)`. For `i = 1`, let `M = 2^256` and `Δ = M − n_1 ≈ 2^128.3`. Each of the `Δ` residues below `Δ` has two preimages and every other residue has one. For uniformly random *distinct* `e, e'`, `Pr[c_1 = c_1'] = 2Δ/(M(M−1)) ≈ 2^−383`. **[argued]** The forked challenge is not an independent uniform pair conditioned on success, though. The bound a fork can use is the worst case: given any `e`, at most one other `e'` shares its residue, so a fresh uniform `e'` collides with probability at most `1/M = 2^−256` per fork. **[argued]**
 
 **Proposed bound, [open].** An adversary that wins EUF-CMA-B_j with probability `ε` after `q_s` signing queries and `q_h` hash queries would give DL in `𝔾_i` with probability of roughly this shape:
 
@@ -130,7 +130,7 @@ Here `δ` collects the Sign-O programming failures, the late-query event `L`, th
 
 ### 7.3 Where this does not reach
 
-- **Fixed-hash verifier lemma.** In a fixed deterministic hash, two accepted signatures with the same keys, message, context and reconstructed commitments have the same `e`. A theorem that assumes two verifier acceptances with equal commitments and *different* challenges therefore has an unsatisfiable premise. The charter requires extraction to use externally supplied challenges and a separate forking argument. **[argued]** The positive statement, that fixed commitments imply equal challenges, is `DCS.fixed_hash_challenge_unique` (`Statements/Extraction.lean`). It is **[proved, pending]**.
+- **Fixed-hash verifier lemma.** In a fixed deterministic hash, two accepted signatures with the same keys, message, context and reconstructed commitments have the same `e`. A theorem that assumes two verifier acceptances with equal commitments and *different* challenges therefore has an unsatisfiable premise. The charter requires extraction to use externally supplied challenges and a separate forking argument. **[argued]** The positive statement, that fixed commitments imply equal challenges, is `DCS.fixed_hash_challenge_unique` (`Statements/Extraction.lean`). It is **[proved]** (RESULTS.md).
 - The forking reduction is non-tight, losing a factor of about `q_h`. For Schnorr this loss is believed unavoidable for algebraic reductions (Seurin 2012). Tight bounds are known in the algebraic group model plus ROM (Fuchsbauer–Plouviez–Seurin 2020). Whether those transfer to the shared-challenge construction under C-j is **[open]**.
 
 ### 7.4 Related properties
@@ -141,13 +141,13 @@ Here `δ` collects the Sign-O programming failures, the late-query event `L`, th
 
 ### 7.5 Gaps before §7.2 could be called a proof
 
-Milestone 7 update: [security-proof.md](security-proof.md) §3–§4 gives written arguments for gaps 1 and 2: a residue-aware forking lemma, first-evaluation bad events and the fixing lemma. They stay **[open]** here until the Proof lane mechanizes them.
+Milestone 7 update: [security-proof.md](security-proof.md) §3–§4 gives written arguments for gaps 1 and 2: a residue-aware forking lemma, first-evaluation bad events and the fixing lemma. For **P-521 surviving**, the *leaked-key analogues* of gaps 1–2 (game L_1, honest companion key) are closed by a kernel-checked reduction: `SecondReduction.theorem_A₂`, **[proved]** (RESULTS.md, PR #10; [security/STAGE72.md](../security/STAGE72.md); security-proof §4.0). Gaps 1–2 as stated, with an adversarial `P_j*` (games K_j and B_j), stay **[open]** in both directions. For secp256k1 surviving, Lemma F is kernel-checked but the reduction is not yet.
 
 1. The forking-lemma instantiation with three programmable oracles and adversarially chosen `P_j*` needs a precise written proof, or a mechanized one. **[open]**
 2. Step 3 assumes no inner-hash collisions between the forgery and the Sign-O transcripts. Those probabilities are bounded above, but the case analysis should be checked independently. **[open]**
 3. Multi-user and multi-key K-2 bounds. **[open]**
 4. A tight or algebraic-group-model treatment. **[open]**
-5. None of this is mechanized. The charter makes a full robust-unforgeability reduction optional further research.
+5. Only the leaked-key reduction with P-521 surviving (A_2) and Lemma F are mechanized. The adversarial-companion and broken-curve games (B_i, C_i) and A_1 are not. The charter makes a full robust-unforgeability reduction optional further research.
 
 ## 8. O-1: is a 32-byte shared challenge adequate when one curve is broken?
 
@@ -192,13 +192,13 @@ The Lean lane notes that adding the rejection would change the candidate and is 
 
 | Claim | Where | Label |
 |---|---|---|
-| Honest correctness: for nonzero nonces, `verifyAlgebraic` accepts `sign`, for any deterministic transcript | `DCS.honest_correctness`, `Statements/Correctness.lean` | [proved], pending the RESULTS.md build record |
-| Envelope round trip `decodeSignature ∘ encodeSignature = ok` | `DCS.signature_roundtrip`, `Statements/Codec.lean` | [proved], pending the build record |
-| Byte verifier equals algebraic verifier after successful decode, valid keys and representable lengths | `DCS.byte_algebraic_correspondence`, `Statements/Codec.lean` | [proved], pending the build record |
-| Special soundness per component with external challenges and `c_i − c_i' ≠ 0` | `DCS.extract_response`, `DCS.extract_secret`, `Statements/Extraction.lean` | [proved], pending the build record |
-| Those premises are satisfiable (toy groups) | `DCS.toy_extraction_witness`, `Statements/Witnesses.lean` | [proved], pending the build record |
-| Fixed hash and reconstructed commitments imply equal raw challenges | `DCS.fixed_hash_challenge_unique`, `Statements/Extraction.lean` | [proved], pending the build record |
-| Distinct challenges `0` and `n_1` share `c_1`; P-521 reduction is the identity on 256-bit challenges | `DCS.real_challenge_residue_collision`, `DCS.real_second_reduction_identity`, `Statements/Witnesses.lean` | [proved], pending the build record. These are numeric facts about the orders, not curve correctness |
+| Honest correctness: for nonzero nonces, `verifyAlgebraic` accepts `sign`, for any deterministic transcript | `DCS.honest_correctness`, `Statements/Correctness.lean` | [proved] (RESULTS.md) |
+| Envelope round trip `decodeSignature ∘ encodeSignature = ok` | `DCS.signature_roundtrip`, `Statements/Codec.lean` | [proved] (RESULTS.md) |
+| Byte verifier equals algebraic verifier after successful decode, valid keys and representable lengths | `DCS.byte_algebraic_correspondence`, `Statements/Codec.lean` | [proved] (RESULTS.md) |
+| Special soundness per component with external challenges and `c_i − c_i' ≠ 0` | `DCS.extract_response`, `DCS.extract_secret`, `Statements/Extraction.lean` | [proved] (RESULTS.md) |
+| Those premises are satisfiable (toy groups) | `DCS.toy_extraction_witness`, `Statements/Witnesses.lean` | [proved] (RESULTS.md) |
+| Fixed hash and reconstructed commitments imply equal raw challenges | `DCS.fixed_hash_challenge_unique`, `Statements/Extraction.lean` | [proved] (RESULTS.md) |
+| Distinct challenges `0` and `n_1` share `c_1`; P-521 reduction is the identity on 256-bit challenges | `DCS.real_challenge_residue_collision`, `DCS.real_second_reduction_identity`, `Statements/Witnesses.lean` | [proved] (RESULTS.md). These are numeric facts about the orders, not curve correctness |
 | EUF-CMA-B_j or SUF-CMA-B_j for either `j` | none | [open] |
 
 None of the proved or planned Lean statements implies unforgeability. They are algebraic and codec facts. Honest correctness is not a security property.
