@@ -30,7 +30,7 @@ The games are those of security-proof §2: EUF-CMA, L_j (leaked key), K_j (adver
 - Theorems C_1 and C_2 (game B_j) are **[proved]** relative to `DL_i^{DL-O_j}`: `Broken.First.theorem_C₁`, `Broken.Second.theorem_C₂` and their corollaries (RESULTS.md, PR #17). The surviving discrete log is hard with oracle access to companion logarithms only under SPEC O-7, which stays **[open]**.
 - The SUF versions of A, B and C are **[proved]** (Stage 7.5, PR #19). SUF-B is relative to `DL_i^{DL-O_j}`.
 
-Every statement about another variant is a transfer argument and **[argued]**, except two variants that now have their own Lean theorems: VSRC (real suite, PRs #24–#31), VFLAT (real suite, PRs #34–#36) and VFLATSRC (real suite, PR #39). Those are marked **[Lean]**.
+Every statement about another variant is a transfer argument and **[argued]**, except three variants that now have their own Lean theorems: VSRC (real suite, PRs #24–#31), VFLAT (real suite, PRs #34–#36) and VFLATSRC (real suite, PR #39). Those are marked **[Lean]**.
 
 ## 2. Frozen variants
 
