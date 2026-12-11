@@ -141,13 +141,13 @@ Here `δ` collects the Sign-O programming failures, the late-query event `L`, th
 
 ### 7.5 Gaps before §7.2 could be called a proof
 
-Milestone 7 update: [security-proof.md](security-proof.md) §3–§4 gives written arguments for gaps 1 and 2: a residue-aware forking lemma, first-evaluation bad events and the fixing lemma. For **P-521 surviving**, the *leaked-key analogues* of gaps 1–2 (game L_1, honest companion key) are closed by a kernel-checked reduction: `SecondReduction.theorem_A₂`, **[proved]** (RESULTS.md, PR #10; [security/STAGE72.md](../security/STAGE72.md); security-proof §4.0). Gaps 1–2 as stated, with an adversarial `P_j*` (games K_j and B_j), stay **[open]** in both directions. For secp256k1 surviving, Lemma F is kernel-checked but the reduction is not yet.
+Milestone 7 update: [security-proof.md](security-proof.md) §3–§4 gives written arguments for gaps 1 and 2: a residue-aware forking lemma, first-evaluation bad events and the fixing lemma. The *leaked-key analogues* of gaps 1–2 (games L_j, honest companion key) are closed in both directions by kernel-checked reductions: `SecondReduction.theorem_A₂` for P-521 surviving (RESULTS.md, PR #10; [security/STAGE72.md](../security/STAGE72.md)) and `FirstReduction.theorem_A₁` for secp256k1 surviving (RESULTS.md, PR #14; [security/STAGE72-A1.md](../security/STAGE72-A1.md)), both **[proved]** (security-proof §4.0). Gaps 1–2 as stated, with an adversarial `P_j*` (games K_j and B_j), stay **[open]** in both directions.
 
 1. The forking-lemma instantiation with three programmable oracles and adversarially chosen `P_j*` needs a precise written proof, or a mechanized one. **[open]**
 2. Step 3 assumes no inner-hash collisions between the forgery and the Sign-O transcripts. Those probabilities are bounded above, but the case analysis should be checked independently. **[open]**
 3. Multi-user and multi-key K-2 bounds. **[open]**
 4. A tight or algebraic-group-model treatment. **[open]**
-5. Only the leaked-key reduction with P-521 surviving (A_2) and Lemma F are mechanized. The adversarial-companion and broken-curve games (B_i, C_i) and A_1 are not. The charter makes a full robust-unforgeability reduction optional further research.
+5. Only the leaked-key reductions (A_1, A_2) and Lemma F are mechanized. The adversarial-companion and broken-curve games (B_i, C_i) are not. The charter makes a full robust-unforgeability reduction optional further research.
 
 ## 8. O-1: is a 32-byte shared challenge adequate when one curve is broken?
 
