@@ -133,3 +133,45 @@ example : type_of% (@DualCurveSecurity.Strong.Second.theorem_suf_L₂_zero_queri
 
 example : type_of% (@DualCurveSecurity.Strong.Second.theorem_suf_L₂_with_budget DualCurveSecurity.OrderPrimality.factPrimeN₁ DualCurveSecurity.OrderPrimality.factPrimeN₂) :=
   @DualCurveSecurity.Strong.Second.theorem_suf_L₂_with_budget_certified
+
+#print axioms DualCurveSecurity.Strong.BrokenFirst.resolve_main
+
+#print axioms DualCurveSecurity.Strong.BrokenFirst.resolve_solver
+
+#print axioms DualCurveSecurity.Strong.BrokenFirst.relative_experiment
+
+#print axioms DualCurveSecurity.Strong.BrokenFirst.broken_le_selection
+
+#print axioms DualCurveSecurity.Strong.BrokenFirst.solver_bound
+
+#print axioms DualCurveSecurity.Strong.BrokenFirst.theorem_suf_B₁
+
+example : type_of% (@DualCurveSecurity.Strong.BrokenFirst.theorem_suf_B₁_queries DualCurveSecurity.OrderPrimality.factPrimeN₁ DualCurveSecurity.OrderPrimality.factPrimeN₂) :=
+  @DualCurveSecurity.Strong.BrokenFirst.theorem_suf_B₁_queries_certified
+
+example : type_of% (@DualCurveSecurity.Strong.BrokenFirst.theorem_suf_B₁_zero_queries DualCurveSecurity.OrderPrimality.factPrimeN₁ DualCurveSecurity.OrderPrimality.factPrimeN₂) :=
+  @DualCurveSecurity.Strong.BrokenFirst.theorem_suf_B₁_zero_queries_certified
+
+example : type_of% (@DualCurveSecurity.Strong.BrokenFirst.theorem_suf_B₁_with_budget DualCurveSecurity.OrderPrimality.factPrimeN₁ DualCurveSecurity.OrderPrimality.factPrimeN₂) :=
+  @DualCurveSecurity.Strong.BrokenFirst.theorem_suf_B₁_with_budget_certified
+
+#print axioms DualCurveSecurity.Strong.BrokenSecond.resolve_main
+
+#print axioms DualCurveSecurity.Strong.BrokenSecond.resolve_solver
+
+#print axioms DualCurveSecurity.Strong.BrokenSecond.relative_experiment
+
+#print axioms DualCurveSecurity.Strong.BrokenSecond.broken_le_selection
+
+#print axioms DualCurveSecurity.Strong.BrokenSecond.solver_bound
+
+#print axioms DualCurveSecurity.Strong.BrokenSecond.theorem_suf_B₂
+
+example : type_of% (@DualCurveSecurity.Strong.BrokenSecond.theorem_suf_B₂_queries DualCurveSecurity.OrderPrimality.factPrimeN₁ DualCurveSecurity.OrderPrimality.factPrimeN₂) :=
+  @DualCurveSecurity.Strong.BrokenSecond.theorem_suf_B₂_queries_certified
+
+example : type_of% (@DualCurveSecurity.Strong.BrokenSecond.theorem_suf_B₂_zero_queries DualCurveSecurity.OrderPrimality.factPrimeN₁ DualCurveSecurity.OrderPrimality.factPrimeN₂) :=
+  @DualCurveSecurity.Strong.BrokenSecond.theorem_suf_B₂_zero_queries_certified
+
+example : type_of% (@DualCurveSecurity.Strong.BrokenSecond.theorem_suf_B₂_with_budget DualCurveSecurity.OrderPrimality.factPrimeN₁ DualCurveSecurity.OrderPrimality.factPrimeN₂) :=
+  @DualCurveSecurity.Strong.BrokenSecond.theorem_suf_B₂_with_budget_certified
