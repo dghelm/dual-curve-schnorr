@@ -20,11 +20,11 @@ while discrete log is hard in **either** curve.
 | attacker-chosen (the attacker picks the companion public key) | ordinary DL in the surviving curve | B₁, B₂ |
 | broken (the attacker has an oracle for its discrete logs) | DL in the surviving curve **relative to that oracle** ([O-7](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs)) | C₁, C₂ |
 
-Each case is proved for both ordinary unforgeability (EUF-CMA) and strong unforgeability (SUF-CMA), and in both directions (secp256k1 or P-521 surviving). The losses have the usual forking-lemma shape. Small extra terms of order (queries)²/2²⁵⁶ come from the shared 32-byte challenge, and the secp256k1 direction adds a residue penalty of 2/2²⁵⁶. The order primalities are kernel-checked as well. See [RESULTS](RESULTS.md#milestone-7-progress) for exact statements and audits.
+Each case is proved for both ordinary unforgeability (EUF-CMA) and strong unforgeability (SUF-CMA), and in both directions (secp256k1 or P-521 surviving). The losses have the usual forking-lemma shape. The simulation error has small terms of order (queries)²/2²⁵⁶ from the 256-bit inner hashes and the shared 32-byte challenge. In the secp256k1 direction the fork term's 1/2²⁵⁶ becomes 2/2²⁵⁶, because two 256-bit challenges can share a secp256k1 residue. The order primalities are kernel-checked as well. See [RESULTS](RESULTS.md#milestone-7-progress) for exact statements and audits.
 
 **What is not settled.**
-- **O-7.** The "one curve broken" claim rests on a hardness assumption: DL in one curve stays hard even with a free DL oracle for the other. It is plausible because the groups are unrelated, but it is an assumption about real curves, not a theorem here.
-- **The post's literal construction.** The construction as post 1 writes it (one untagged hash and no keys in the combiner, frozen here as VSRC) is covered only by a written transfer argument **[argued]**. No break was found ([variant study](docs/attacks-and-variants.md)). Mechanizing it is in progress.
+- **O-7, needed only for C.** A and B reduce to ordinary DL. The broken-curve case C needs DL in the surviving curve to stay hard even with a free DL oracle for the other curve. A written generic-group argument supports this **[argued]** ([§9.2](docs/security-proof.md#92-justification)), since the two groups have distinct prime orders and no nontrivial homomorphism links them. The real risk it leaves open is a *correlated* break: an attack that, by exploiting curve representations, breaks both curves at once. It is an assumption about the real curves, not a theorem here.
+- **The post's literal construction.** The construction as post 1 writes it (one untagged hash and no keys in the combiner, frozen here as VSRC) is covered only by a written transfer argument **[argued]**. No break was found among the strategies examined ([variant study](docs/attacks-and-variants.md)). A Lean proof for VSRC is being worked on.
 - **Scope.** The proofs do not cover real curve arithmetic in Lean, concrete bit security, implementation properties, or quantum attackers. Both curves fall to a quantum computer.
 
 **Research artifact: not for production use and not quantum-safe.** This is an
@@ -79,10 +79,10 @@ Updated through Stage 7.6. The checked Lean results below apply to the abstract 
 - [x] **Lean: Theorems B₁, B₂ (attacker-chosen companion key).** Same target and bounds as A. [Companion-game bounds](security/DualCurveSecurity/Companion/REPORT.md)
 - [x] **Lean: Theorems C₁, C₂ (broken companion curve).** DL in the surviving curve relative to the companion-DL oracle (O-7, [open]); the solver forwards oracle queries. [Checked bounds](RESULTS.md#milestone-7-progress)
 - [x] **Lean: SUF-CMA (Stage 7.5)** for all six cases, with one extra companion-collision term. [SUF bounds](security/DualCurveSecurity/Strong/REPORT.md)
-- [x] **Attacks and variants (Stage 7.6) [argued].** No break of the literal post-1 variant VSRC; real-parameter attacks only on deliberately weakened variants. [Variant study](docs/attacks-and-variants.md)
+- [x] **Attacks and variants (Stage 7.6) [argued].** No break of the literal post-1 variant VSRC was found among the strategies examined; real-parameter attacks were found only on deliberately weakened variants. [Variant study](docs/attacks-and-variants.md)
 - [ ] Concrete numbers: the proved bounds at realistic query budgets, compared with plain Schnorr/BIP340
 - [ ] Lean: the A/B/C/SUF reductions for VSRC, the post's literal construction
-- [ ] O-7 feasibility: a generic-group argument that a DL oracle for one curve does not help on the other
+- [ ] O-7: a rigorous or mechanized generic-group proof that a DL oracle for one curve does not help on the other (a written argument exists, [§9.2](docs/security-proof.md#92-justification), [argued])
 
 **Out of scope for now:** real curve arithmetic in Lean, a SHA-256 refinement proof, concrete bit security, constant time, nonce generation, and anything quantum.
 
