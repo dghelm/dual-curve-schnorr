@@ -1,4 +1,5 @@
-"""Frozen variants (docs/security-proof.md §6) and attack experiments (§7)."""
+"""Frozen variants (docs/attacks-and-variants.md §2), the SPEC v0.1 encoding
+check (§3) and attack experiments (§4)."""
 
 import json
 import os
@@ -50,9 +51,10 @@ class TestVariantDefinitions(unittest.TestCase):
             sigs[v.name] = sig
         # V0, VZREJ and VRED sign identically unless c_i = 0 (VZREJ) or int(H_c) >= n_1
         # (VRED); for a uniform output each case has probability below 2^-127.
-        same = {"V0", "VZREJ", "VRED"}
-        self.assertEqual(sigs["V0"], sigs["VZREJ"])
-        self.assertEqual(sigs["V0"], sigs["VRED"])
+        # VNORANGE and VRESCMP change only Verify, and accept every V0 signature.
+        same = {"V0", "VZREJ", "VRED", "VNORANGE", "VRESCMP"}
+        for name in same:
+            self.assertEqual(sigs["V0"], sigs[name])
         for a in V.ALL_FIXED:
             for b in V.ALL_FIXED:
                 if a.name != b.name and not {a.name, b.name} <= same:
@@ -130,6 +132,140 @@ class TestAttacks(unittest.TestCase):
         self.assertEqual(zeros, [0, n1])
         self.assertGreater(2 * n1, 2**256)  # so 2 n_1 does not fit
         self.assertEqual(dcs.residues(dcs.REAL, n1.to_bytes(32, "big")), (0, n1))
+
+
+class TestEncoding(unittest.TestCase):
+    """SPEC v0.1's 130-byte signature encoding (docs/attacks-and-variants.md §3)."""
+
+    def setUp(self):
+        self.real = dcs.sign(dcs.REAL, 0x1234567, 0x7654321, 11, 13, b"c", b"victim")
+        self.toy = dcs.sign(dcs.TOY, 1234, 98765, 5, 7, b"c", b"victim")
+
+    def _verify(self, v, suite, o, sig):
+        return v.verify(suite, o["P1"], o["P2"], b"c", b"victim", sig)
+
+    def test_bit_flips_rejected(self):
+        """V0 rejects one changed bit at each of the 130 byte positions."""
+        o = self.real
+        self.assertEqual(attacks.bit_flip_scan(dcs.REAL, o["P1"], o["P2"], b"c", b"victim",
+                                               o["sig"], dcs.verify), [])
+
+    def test_scalar_aliases_norange_only(self):
+        """R6: s_2 + k n_2 fits 66 bytes for 127 values of k (here no s_1 alias:
+        that needs s_1 < 2^256 - n_1). VNORANGE accepts all, V0 rejects all."""
+        o = self.real
+        aliases = attacks.scalar_aliases(dcs.REAL, o["sig"])
+        self.assertEqual(len(aliases), 127)
+        self.assertGreaterEqual(o["s1"], 2**256 - dcs.SECP256K1.n)
+        for a in aliases:
+            self.assertNotEqual(a, o["sig"])
+            self.assertEqual(self._verify(V.VNORANGE, dcs.REAL, o, a), dcs.ACCEPT)
+            self.assertEqual(dcs.verify(dcs.REAL, o["P1"], o["P2"], b"c", b"victim", a), "ScalarOutOfRange2")
+
+    def test_alias_count_bounds(self):
+        """For every s_2 < n_2 the number of 66-byte aliases is 127 or 128."""
+        n2 = dcs.P521.n
+        for s2 in (0, 1, n2 // 2, n2 - 1):
+            k = (256**66 - 1 - s2) // n2
+            self.assertIn(k, (127, 128))
+        self.assertEqual((256**66 - 1 - (n2 - 1)) // n2, 127)
+
+    def test_scalar_uniqueness(self):
+        """Fixed e, keys and reconstructed nonces determine (s_1, s_2), also at c_i = 0:
+        s_i G_i = R_i + c_i P_i has one solution in [0, n_i)."""
+        g = dcs.TOY1
+        P, R = g.mul(1234, g.G), g.mul(5, g.G)
+        for c in (0, 1, 777):
+            target = g.add(R, g.mul(c, P))
+            sols = [s for s in range(g.n) if g.mul(s, g.G) == target]
+            self.assertEqual(len(sols), 1)
+
+    def test_residue_partners_real_none(self):
+        """Real suite: c_2 = int(e), so no other 32-byte e has the same residues and
+        VRESCMP equals V0 there."""
+        self.assertEqual(attacks.residue_partners(dcs.REAL, self.real["e"]), [])
+        self.assertGreater(dcs.P521.n, 2**256)
+
+    def test_residue_partners_toy_rescmp(self):
+        """R5 separation, toy only: VRESCMP accepts a second signature, V0 rejects it."""
+        o = self.toy
+        partners = attacks.residue_partners(dcs.TOY, o["e"], limit=3)
+        self.assertEqual(len(partners), 3)
+        for e2 in partners:
+            sig2 = o["sig"][:-32] + e2
+            self.assertEqual(self._verify(V.VRESCMP, dcs.TOY, o, sig2), dcs.ACCEPT)
+            self.assertEqual(dcs.verify(dcs.TOY, o["P1"], o["P2"], b"c", b"victim", sig2), "ChallengeMismatch")
+
+    def test_key_encoding_unique(self):
+        """Each point has one accepted encoding: uncompressed, hybrid and x + p forms
+        are rejected, and flipped parity decodes to a different point (the negation)."""
+        g = dcs.SECP256K1
+        P = g.mul(0x1234567, g.G)
+        x, y = P
+        good = g.ser(P)
+        self.assertEqual(g.deser(good), P)
+        unc = b"\x04" + x.to_bytes(32, "big") + y.to_bytes(32, "big")
+        hyb = bytes([6 | (y & 1)]) + unc[1:]
+        flip = bytes([good[0] ^ 1]) + good[1:]
+        self.assertIsNone(g.deser(unc))
+        self.assertIsNone(g.deser(hyb))
+        self.assertEqual(g.deser(flip), g.neg(P))
+        # Noncanonical x + p: needs x < 2^256 - p = 2^32 + 977. x = 1 lifts on secp256k1.
+        Q = g.lift_x(1, 0)
+        self.assertIsNotNone(Q)
+        self.assertEqual(g.deser(g.ser(Q)), Q)
+        self.assertLess(1 + g.p, 2**256)
+        self.assertIsNone(g.deser(g.ser(Q)[:1] + (1 + g.p).to_bytes(32, "big")))
+
+
+class TestSharedHashRoles(unittest.TestCase):
+    """R7: role domains of a single shared hash (docs/attacks-and-variants.md §4, §6)."""
+
+    @staticmethod
+    def lengths(suite, kind, L):
+        w1, w2 = suite.g1.point_width, suite.g2.point_width
+        if kind == "src":   # no length prefixes, no ctx; L = |m|
+            return 2 * w1 + L, 2 * w2 + L, 64
+        return 2 * w1 + 12 + L, 2 * w2 + 12 + L, w1 + w2 + 64  # shared (SPEC bytes)
+
+    def test_src_real_roles_disjoint(self):
+        """VSRC, real: combiner inputs are 64 bytes, inner inputs at least 66 and 134."""
+        i1, i2, c = self.lengths(dcs.REAL, "src", 0)
+        self.assertEqual((i1, i2, c), (66, 134, 64))
+
+    def test_src_toy_roles_overlap(self):
+        """VSRC, toy: a combiner input e_1 || e_2 is 64 bytes, the length of an inner-1
+        input with |m| = 60, and parses as one when its first two 2-byte fields are
+        in [1, n_1). Find such an honest signing transcript and check both parses."""
+        g1, g2 = dcs.TOY1, dcs.TOY2
+        for t in range(64):
+            msg = b"m" + bytes([t])
+            sig, P1, P2 = V.VSRC.sign(dcs.TOY, 3, 5, 7, 11, b"", msg)
+            X = (dcs.sha256(g1.ser(g1.mul(7, g1.G)) + P1 + msg)
+                 + dcs.sha256(g2.ser(g2.mul(11, g2.G)) + P2 + msg))
+            self.assertEqual(dcs.sha256(X), sig[-32:])  # X is the combiner input
+            if g1.deser(X[:2]) is not None and g1.deser(X[2:4]) is not None:
+                break
+        else:
+            self.fail("no overlapping transcript in 64 messages")
+        self.assertEqual(self.lengths(dcs.TOY, "src", 60)[0], len(X))
+
+    def test_shared_real_roles_overlap(self):
+        """VSHARED, real: combiner inputs are 164 bytes; inner-1 inputs have 78 + L
+        bytes and inner-2 inputs 146 + L. An explicit string with both parses exists."""
+        self.assertEqual(self.lengths(dcs.REAL, "shared", 86)[0], 164)
+        self.assertEqual(self.lengths(dcs.REAL, "shared", 18)[1], 164)
+        o = attacks.shared_overlap_real()
+        self.assertIsNotNone(o)
+        X = o["X"]
+        g1, g2 = dcs.SECP256K1, dcs.P521
+        # inner-1 parse
+        self.assertIsNotNone(g1.deser(X[:33]))
+        self.assertIsNotNone(g1.deser(X[33:66]))
+        self.assertEqual(X[66:], dcs.message_block(o["ctx"], o["msg"]))
+        # combiner parse
+        self.assertIsNotNone(g2.deser(X[33:100]))
+        self.assertEqual(len(X[100:132]) + len(X[132:]), 64)
 
 
 class TestResidueFibers(unittest.TestCase):
