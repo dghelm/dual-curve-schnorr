@@ -5,7 +5,7 @@ Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-10, against [SPEC
 1. The written game definitions that the Proof lane's Stage 7.1 Lean games should match (§2).
 2. A residue-aware forking lemma (§3).
 3. Written proofs of Theorem A_2 and Theorem A_1 (§4).
-4. Sketches for B_i and C_i (§5).
+4. Sketches for B_i and C_i (§5), with anticipated Lean-shaped statements in §4.0.
 5. The frozen variant definitions, attack reports and a transfer map for Stage 7.6 (§6–§8).
 
 ## Labels
@@ -15,7 +15,7 @@ Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-10, against [SPEC
 - **[open]** Neither of the above.
 - **[expert claim]** A published statement by a named expert, quoted verbatim with a link to the post (see [sources](sources.md)). It records an opinion and carries no argument or proof here. It never upgrades another label, and nothing in this document depends on it.
 
-**Nothing in this file is [proved] beyond the cited Lean statements.** Theorem A_2 (§4) is **[proved]**: `SecondReduction.theorem_A₂` and its corollaries, recorded in RESULTS.md (PR #10) with the build record in [security/STAGE72.md](../security/STAGE72.md). Lemma F (§3) is **[proved]** under VCVio's `PathCfReachable` premise: `le_prEvent_residueFork` and `le_prEvent_secp256k1_residueFork` in `security/DualCurveSecurity/ResidueFork.lean` (RESULTS.md, PR #7). Every other theorem in §4–§5 is **[argued]** until the Proof lane mechanizes it. Runtime experiments (§7) are measurements on specific inputs. They are never proofs.
+**Nothing in this file is [proved] beyond the cited Lean statements.** Theorem A_2 (§4) is **[proved]**: `SecondReduction.theorem_A₂` and its corollaries, recorded in RESULTS.md (PR #10) with the build record in [security/STAGE72.md](../security/STAGE72.md). Theorem A_1 (§4) is **[proved]**: `FirstReduction.theorem_A₁` and its corollaries, recorded in RESULTS.md (PR #14) with the build record in [security/STAGE72-A1.md](../security/STAGE72-A1.md). Lemma F (§3) is **[proved]** under VCVio's `PathCfReachable` premise: `le_prEvent_residueFork` and `le_prEvent_secp256k1_residueFork` in `security/DualCurveSecurity/ResidueFork.lean` (RESULTS.md, PR #7). Every other theorem in §4–§5 is **[argued]** until the Proof lane mechanizes it. Runtime experiments (§7) are measurements on specific inputs. They are never proofs.
 
 ## 1. Setting and notation
 
@@ -155,7 +155,7 @@ Adv^{DL_i}(S_A) ≥ acc · (acc/q_F − μ_i/M)        (T2 + T3: fork and extrac
 
 where `acc` is the selection probability of one unforked run of `𝒜_A` (§4.1). Subtraction is truncated at zero, as in VCVio's `ℝ≥0∞` statements.
 
-**A_2** (P-521 survives, Lean `side = .second`) is the case `μ_2 = 1`, where VCVio's fork bound applies without the residue correction. **Mechanized: [proved]** as `SecondReduction.theorem_A₂` and its corollaries (RESULTS.md; [security/STAGE72.md](../security/STAGE72.md); §4.0, "Theorem A_2 in Lean"). The group-operation cost account stays [argued]. **A_1** (secp256k1 survives, Lean `side = .first`) is the case `μ_1 = 2`, and is the residue-aware extraction case.
+**A_2** (P-521 survives, Lean `side = .second`) is the case `μ_2 = 1`, where VCVio's fork bound applies without the residue correction. **Mechanized: [proved]** as `SecondReduction.theorem_A₂` and its corollaries (RESULTS.md; [security/STAGE72.md](../security/STAGE72.md); §4.0, "Theorem A_2 in Lean"). The group-operation cost account stays [argued]. **A_1** (secp256k1 survives, Lean `side = .first`) is the case `μ_1 = 2`, and is the residue-aware extraction case. **Mechanized: [proved]** as `FirstReduction.theorem_A₁` and its corollaries (RESULTS.md; [security/STAGE72-A1.md](../security/STAGE72-A1.md); §4.0, "Theorem A_1 in Lean").
 
 No hardness assumption on `𝔾_j` is used. The theorem needs `𝔾_j`'s algebra, honest independent key generation (N-X), samplers for `F_j^×`, and efficient group operations. In the Lean suite these are the explicit primality, cyclicity, encoding and sampler hypotheses.
 
@@ -240,12 +240,87 @@ The remaining hypotheses are explicit and match §1: real-order primality as `Fa
 **Anticipated A_1 statement (secp256k1 survives, Lean `side = .first`).** Written 2026-12-10, before the Proof lane started A_1. **[argued]** It is the A_2 template with these changes:
 
 - **Error term.** `δ_1 = Q_S(1/n_1 + q_1/(n_1 − 1) + q_c/M) + q_1(q_1 − 1)/(2M) + q_1 q_c/M + 1/M`, with `q_1 = Q^A_1 + Q_S + 1` and `q_c = Q^A_c + Q_S + 1`. The hypotheses are structural bounds on `H_1`, `H_c` and Sign, with no `H_2` bound. Since `n_1 < M`, the term `q_1/(n_1 − 1)` is slightly larger than `q_1/M`.
-- **Fork term.** `acc(acc/q_F − 2/M)`, with `μ_1 = 2`. This is the VCVio bound `acc(acc/q_F − 1/M)` minus `Pr[J ≥ 1 ∧ e ≠ e' ∧ e ≡ e' (mod n_1)] ≤ acc/M`. For each fixed `e`, at most one other 256-bit value has the same residue, because `n_1 < 2^256 < 2n_1`. That is Lemma F (§3): `le_prEvent_secp256k1_residueFork`, kernel-checked (PR #7), with the full A_1 reduction still to discharge `PathCfReachable`. The composed form is `a(a/q_F − 2/M) ≤ Adv^{DL_1}` with `a = (ε − δ_1)₊`.
+- **Fork term.** `acc(acc/q_F − 2/M)`, with `μ_1 = 2`. This is the VCVio bound `acc(acc/q_F − 1/M)` minus `Pr[J ≥ 1 ∧ e ≠ e' ∧ e ≡ e' (mod n_1)] ≤ acc/M`. For each fixed `e`, at most one other 256-bit value has the same residue, because `n_1 < 2^256 < 2n_1`. That is Lemma F (§3): `le_prEvent_secp256k1_residueFork`, kernel-checked (PR #7). The A_1 reduction discharges `PathCfReachable` (`FirstReduction.main_pathCfReachable`). The composed form is `a(a/q_F − 2/M) ≤ Adv^{DL_1}` with `a = (ε − δ_1)₊`.
 - **Simulator.** Sign samples `e` uniform and `s_1 ← F_1`, sets `R_1 = s_1 G_1 − (e mod n_1) P_1`, and aborts on `R_1 = O`, which happens with probability exactly `1/n_1`. It aborts on an already-defined `H_1` point and on a program failure. Component 2 is honest, with `k_2 ← F_2^×` and `c_2 = int(e)`. The residue `e mod n_1` is not uniform on `F_1` (two preimages for small residues), but the real signer derives it from the same uniform `e`, so no extra term arises.
 - **Late and collision flags must target `h_1`.** In the combiner input `ser_1 P_1 (33) ‖ ser_2 P_2 (67) ‖ h_1 (32) ‖ h_2 (32)`, the `h_1` field is bytes `[100, 132)`. The A_1 analogue of `secondField b = b.drop 132` must be `(b.drop 100).take 32`. On a well-formed 164-byte input, plain `drop 100` yields 64 bytes, which never equal a 32-byte digest, so the late flag would miss matches against well-formed combiner inputs.
 - **Extraction.** A successful fork needs `e mod n_1 ≠ e' mod n_1`, not merely `e ≠ e'`. The extractor divides by `(e − e') mod n_1`. `DCS.real_challenge_residue_collision` shows the residue condition is strictly stronger than the raw one. This is the reason VCVio's `SpeciallySound` cannot be used.
 
 **Not in this statement.** Bounds on running time beyond the query count, multi-user security, SUF, and tightness.
+
+**Theorem A_1 in Lean (T1 and top-level review, 2026-12-10): AGREE.** **[proved]**: recorded in RESULTS.md (PR #14, db234c1), with build and audit details in [security/STAGE72-A1.md](../security/STAGE72-A1.md). The statement matches the anticipated A_1 statement above, row for row with the A_2 table:
+
+| Written | Lean (`security/DualCurveSecurity/First/`) |
+|---|---|
+| `δ_1` | `FirstReduction.error₁ qa₁ qaC qs` (file `First/SelectionBound.lean`), term for term, with no `H_2` term |
+| hypotheses | `IsQueryBoundP` on `firstQuery`, `combineQuery` and `signQuery`, plus `qaC ≤ qb + 1` |
+| T1 | `FirstReduction.leaked_le_selection` against the actual `Suite.advantage (leakedExperiment .first adv)` |
+| T2+T3 | `FirstReduction.solver_bound`: `acc(acc/(qb+1) − 2/2^256)`, with no reachability premise (`main_pathCfReachable` is proved) |
+| composed and corollaries | `FirstReduction.theorem_A₁`, `theorem_A₁_queries` (`qb = qaC − 1`), `theorem_A₁_zero_queries` and `theorem_A₁_with_budget` (`2(7N+6)` draws, a draw count only). The last three have `_certified` forms in `FirstCorollariesCertified.lean`, which supply the primality `Fact`s; the composed `theorem_A₁` has none |
+| the *simulated* Sign evaluates `H_2` before `H_1` (`Suite.sign` keeps the `H_1`-first order) | `FirstManaged.inner_commute` (file `First/InnerCommute.lean`): equal joint replies and full managed state after interpretation |
+
+The time account stays **[argued]**, as for A_2.
+
+#### Anticipated B_i and C_i statements (Stages 7.3 and 7.4)
+
+Written 2026-12-10, before the Proof lane started B_i and C_i. **[argued]** throughout. Each statement below is the A_i statement with the changes listed; anything not listed is meant to carry over unchanged, including the T1 hop structure, the managed oracle, the solver and the extractor.
+
+**Definition review (Stage 7.1 `Games.lean` at db234c1): AGREE.** Neither game, as defined, makes B_i or C_i unprovable or weaker than §5.
+- `companionExperiment P side adv` is K_j. The adversary gets `pk` and `companionSecret side sk` (`x_j`) and the honest signing oracle. It outputs `(other, msg, sig)` with `other : CompanionPoint` (a group element of `𝔾_j`). The final Verify runs under `withCompanion side pk other`, and the win condition is `(other ≠ honestCompanion side pk ∨ ¬ log.wasQueried msg) ∧ verified`. That is §2's `P_j* ≠ P_j ∨ (ctx*, m*) ∉ Q`.
+- An identity `other` loses: `earlyValid` requires `pk.1 ≠ 0 ∧ pk.2 ≠ 0` before any hash call. §2's byte-level "fails to decode" case has no Lean analogue: K_j is stated as the already-decoded abstract game, with `other` a group element. `PointEncoding` supplies an injective fixed-width encoder but no decoder, so equivalence with a concrete byte-level game would need a codec-correspondence lemma. That does not affect the abstract B_i and C_i reductions.
+- `brokenExperiment` is `companionExperiment` with the adversary's `DLSpec` queries answered by `companionLog side`. That is the total inverse of `x ↦ x·G_j` (it maps the identity to 0), deterministic and stateless, which matches DL-O_j. `relativeDLExperiment` answers the solver's `DLSpec` queries with the same function.
+- As for L_j, the VCVio signing log also records out-of-domain messages, and this is harmless (§2).
+
+##### Theorem B_i (game K_j, Lean `companionExperiment P i`)
+
+Notation as in Theorem A_i. `adv : CompanionAdversary i`.
+
+```
+(T1)     Suite.advantage (companionExperiment P i adv) ≤ acc^K + δ_i
+(T2+T3)  acc^K · (acc^K/(qb+1) − μ_i/2^256) ≤ Pr[dlExperiment P i (solver^K P adv qb)]
+(composed) a · (a/(qb+1) − μ_i/2^256) ≤ Pr[dlExperiment P i (solver^K P adv qb)],  a = (ε − δ_i)₊
+```
+
+- **Hypotheses.** Exactly those of A_i: `IsQueryBoundP (adv.main pk x)` for `H_i` (`secondQuery` for B_2, `firstQuery` for B_1), `combineQuery` and `signQuery`, for every `pk, x`, and `qaC ≤ qb + 1`. There is no `H_j` bound and no hypothesis on `other`.
+- **Error term.** `δ_i` is `error₂` (B_2) or `error₁` (B_1), unchanged. **No `q_j` term.** The final Verify's `H_j` evaluation at an input containing `P_j*` is not charged, although the draw-budget corollary must allow for it.
+- **Fork penalty.** Unchanged: `μ_2 = 1` and `μ_1 = 2`, giving `2^{−256}` (B_2, by `solver_bound`'s form) and `2/2^256` (B_1, by Lemma F).
+- **Corollaries.** `_queries` (`qb = qaC − 1`), `_zero_queries` (`ε ≤ δ_i`), `_with_budget` (a draw count only) and `_certified` forms, mirroring A_i.
+
+Changes from A_i:
+
+1. **Final step.** The managed run takes `(other, msg, sig)` and runs Verify under `withCompanion i pk other`. Sign is unchanged and always signs under the honest pair.
+2. **Selection predicate.** In `select`, replace the freshness test ("reject if `msg` was signed") by the K predicate: reject only if `other = honestCompanion i pk` **and** `msg` was signed. The real-game side of the freshness lemma changes in the same way. All other selection checks (decoding, `lastCombine`, the cache entry, challenge equality, adversary origin of `X*`, no flags, ordinal in range) are unchanged.
+3. **Signing-origin exclusion (Lemma B, §5.2), as a pointwise case split.**
+   - *Changed key* (`other ≠ P_j`). Every programmed combiner cell is `combineInput enc₁ enc₂ P_1 P_2 h_1 h_2` with the honest keys. `X*` has `other` in slot `j`. The slot-`j` field is fixed-width: bytes `[0, 33)` for `j = 1` (B_2), and bytes `[33, 100)` for `j = 2` (B_1), the latter because `enc₁ P_1` has length 33 when `P_1 ≠ 0`. `PointEncoding.injective` on nonidentity points then gives `X* ≠` every programmed cell, so its origin is never `.signing`. This uses neither freshness nor `¬Coll_i`.
+   - *Honest key* (`other = P_j`). The K predicate gives freshness, and the A_i no-programmed-forgery argument applies verbatim.
+   - The needed injectivity already exists: `Encoding.combineInput_injective` (all four fields equal when both key pairs are nonidentity, which `earlyValid` and keygen supply). Its key-equality conclusion gives the changed-key exclusion directly.
+4. **Branch combination: no loss.** The case split is inside one event inclusion: on every run with `¬bad_sim ∧ ¬Coll_i ∧ ¬Late_i ∧ ¬Unq`, a K win implies that `select` succeeds, whichever case holds. `Unq` (a verifier-origin `X*`, `1/M`) must be in that list: the Lean flags can all be clear while Verify wins on a cell first defined by the final Verify, and `First/SelectionComplete.lean` accordingly concludes "selection or `VerifierCell`". So `Pr[win ∧ ¬bad_sim ∧ ¬Coll_i ∧ ¬Late_i ∧ ¬Unq] ≤ acc^K` is a single inclusion, `δ_i` already contains the `1/M`, and the A_i selection-bound proof is reused. Bounding each case separately by `acc_b + δ_i` and adding would give `2δ_i`, or a factor of 2 in the fork. That would be **weaker than §5.2** and is not the intended statement.
+5. **Fixing and extraction.** These are unchanged. The inner input `u* = innerInput enc_i R'_i P_i msg` contains only the honest `P_i`. `X*` is shared by both fork branches (the common prefix ends with its first definition), so both branches carry the same slot-`j` field and hence **the same `other`**. Extraction uses only component `i`.
+6. **Flags and counts.** `Coll_i`, `Late_i` and `Unq` are unchanged: `secondField b = b.drop 132` for B_2, and `firstField b = (b.drop 100).take 32` for B_1. The field positions do not depend on the key fields, because both widths are fixed. `q_i` and `q_c` are unchanged: the final Verify adds one `H_i` evaluation and one `H_c` evaluation, as in A_i.
+7. **What T1 adds beyond A_i.** A K-game adapter (the companion analogue of `leaked_eq_honest`: `companionExperiment` equals the managed run), the predicate change in the freshness lemma, the slot-`j` injectivity lemma, and the completeness direction of selection under the new predicate.
+
+**Weaker than written, so to be flagged if it appears:**
+- any `q_j`, `H_j` or `𝔾_j` term or hypothesis;
+- a factor of 2 or `2δ_i` from the case split;
+- a selection that also requires freshness when `other ≠ P_j`;
+- a hypothesis that `other ≠ honestCompanion`, since that excludes the honest-key case;
+- a solver that is not the explicit `contextFork` construction.
+
+##### Theorem C_i (game B_j, Lean `brokenExperiment P i`)
+
+`adv : BrokenAdversary i`. The solver is an oracle algorithm `solver^B : SurvivingPoint i → OracleComp (unifSpec + DLSpec i) (SurvivingScalar i)`, run in `relativeDLExperiment`.
+
+```
+(T1)     Suite.advantage (brokenExperiment P i adv) ≤ acc^B + δ_i
+(T2+T3)  acc^B · (acc^B/(qb+1) − μ_i/2^256) ≤ Pr[relativeDLExperiment P i (solver^B P adv qb)]
+```
+
+- **Hypotheses, error term and fork penalty.** Those of B_i. There is no term for DL-O_j queries. An optional bound `q_O` on the adversary's `DLSpec` queries gives a budget corollary in which the solver makes at most `2q_O` `DLSpec` queries (the prefix once, two completions). **[argued]**
+- **Reduction.** As B_i. The adversary's `DLSpec` queries are forwarded unchanged to the solver's own `DLSpec` index. They are not answered internally.
+- **The fork with a deterministic oracle.** `le_prEvent_isSome_contextFork` and Lemma F (`le_prEvent_residueFork`) assume an `AnswerMeasure` that is uniform **only at the focus index**. So the forked spec may contain `DLSpec` with the Dirac answer measure at `companionLog i t`. A bridge lemma is then needed: evaluation under that measure equals `simulateQ` with the `companionLog` handler, which is the semantics of `relativeDLExperiment`. Under `contextFork` the oracle's prefix answers are preserved and the second completion re-queries it, getting the same function values. **[argued]**
+- **Trap: a correct but weaker statement.** `brokenExperiment P i adv` is literally `companionExperiment P i adv'`, where `adv'` evaluates `companionLog` inline. So Theorem B_i applied to `adv'` already yields a formally valid bound on `dlExperiment` (ordinary DL_i). Its solver, however, evaluates the ideal, noncomputable `companionLog` itself. Lean's `dlExperiment` places no efficiency constraint on solvers, so that bound type-checks, but it is not a reduction to plain DL_i. It is the relativized reduction with the oracle hidden. It must be reported as `DL_i^{DL-O_j}` (O-7), never as "C_i from plain DL_i". The intended C_i is the `relativeDLExperiment` statement above, with every use of the ideal oracle visible as a `DLSpec` query. It may be derived from B_i if a lemma shows `relativeDLExperiment P i solver^B = dlExperiment P i (solver^K P adv' qb)`, that is, that `solver^K` reaches `companionLog` only through the adversary's lifted queries. **[argued]**
+- **What C_i does not say.** Whether `DL_i^{DL-O_j}` holds for secp256k1 and P-521 is O-7, **[open]** (§9).
+
+**Not in these statements.** Running time beyond the query and draw counts, SUF (§5.4), multi-user security and tightness.
 
 ### 4.1 The algorithm 𝒜 to be forked
 
@@ -354,6 +429,8 @@ This follows from Theorem A_i for either `i`, since `Adv^EUF ≤ Adv^{L_j}` (§2
 
 ### 5.2 Theorem B_i: adversarial companion key (game K_j)
 
+The Lean-shaped statement for Stage 7.3 is in §4.0, "Anticipated B_i and C_i statements".
+
 **Theorem B_i.** **[argued]** Let `A` be an adversary in game K_j with success probability `ε`, under the query bounds of §1. The final Verify runs under the adversary's pair, so its `H_j` and `H_c` evaluations at `P_j*` count toward `q_j` and `q_c`. Then there is a DL_i solver `S`, running `A` twice, with **the same bound as Theorem A_i**:
 
 ```
@@ -397,6 +474,8 @@ Hence `Adv^{DL_i}(S) ≥ frk ≥ acc(acc/q_F − μ_i/M)`, with `acc` bounded as
 - The proof uses the key-bound combiner. Under VNOKEY the first case of Lemma B fails: `X* = h_1* ‖ h_2*` can equal a programmed point if `h_j* = h_j`, which needs an `H_j` collision between inputs that differ in the key field. That is the extra `q_j²/(2M)` in §8. **[argued]**
 
 ### 5.3 Theorem C_i: broken companion group (game B_j)
+
+The Lean-shaped statement for Stage 7.4, including the fork with a deterministic oracle, is in §4.0.
 
 Use `𝒜^K` with access to DL-O_j, forwarding `A`'s queries. DL-O_j is deterministic. Under the contextual fork, its answers in the prefix are preserved, and its answers in the second completion are the same function of the queries. No probability above changes, so `S` is a solver for `DL_i^{DL-O_j}` with the bound of Theorem B_i. It makes at most `2q_O` oracle calls if `A` makes `q_O`. **[argued]** Whether `DL_i^{DL-O_j}` holds for secp256k1 and P-521 is SPEC O-7: **[open]**.
 
