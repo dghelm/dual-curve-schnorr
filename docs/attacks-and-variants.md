@@ -16,10 +16,11 @@ Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-11, against [SPEC
 - **The post's single shared hash.** No attack exploiting it was found among the strategies considered (R4, R7). It does change the proof, which needs one hash table with a single fork index and one extra `2/M` term (§6). That argument also covers the toy-suite VSRC, which was [open] in the previous draft. **[argued]**
 
 - **The flat challenge of post 5 (VFLAT).** One tagged hash over `(R_1, R_2, P_1, P_2, M)` gives the standard Fiat–Shamir transform of the AND of the two Schnorr proofs. Every A, B, C and SUF statement holds with a smaller loss than nested SPEC v0.1: no inner-collision, late-preimage, combiner-programming or SUF companion term, and the same fork penalties (§9). **[Lean]**: kernel-checked in all six games, both directions (PRs #35, #36). The broken-curve games rest on O-7, as for v0.1. Post 5's "doesn't affect the arguments in the ROM" holds qualitatively. Quantitatively, the nested form's current proofs carry `q²/2^256` terms that the flat form does not.
+- **O-2 tightness (§10).** The nested forms' `q²/2^256` terms partly reflect a real attack (R8). With `q_S` signatures on one message, grinding a companion commitment until its inner digest hits any signer's costs about `2^256/q_S`. That gives an SUF win in L/K/B for both v0.1 and VSRC, and a changed-companion-key EUF win in K/B for VSRC. VFLAT is immune. **[argued]**, **[demo]** at truncated width. A fork at the inner query was tried as a tighter proof for the nested forms; it does not improve the inferred advantage (**[argued]**). v0.1 EUF and small `q_S` stay **[open]**.
 
 ## 1. Scope and labels
 
-Labels are those of [security-proof.md](security-proof.md#labels): **[proved]** (kernel-checked, cited by name; written **[Lean]** for the variant theorems below), **[argued]** (a written argument here, unchecked by machine), **[open]**, **[expert claim]**. Runtime experiments are measurements on stated inputs. They are never proofs. A toy-group forgery disproves nothing, because toy discrete logs are trivial.
+Labels are those of [security-proof.md](security-proof.md#labels): **[proved]** (kernel-checked, cited by name; written **[Lean]** for the variant theorems below), **[argued]** (a written argument here, unchecked by machine), **[open]**, **[expert claim]**. **[demo]** marks a runtime demonstration at reduced width. Runtime experiments are measurements on stated inputs. They are never proofs. A toy-group forgery disproves nothing, because toy discrete logs are trivial.
 
 The games are those of security-proof §2: EUF-CMA, L_j (leaked key), K_j (adversarial companion key), B_j (broken group, with DL-O_j), and their SUF versions. `i` is the surviving index and `j = 3 − i`.
 
@@ -198,6 +199,8 @@ Each mean is over 32 seeds. Under the geometric approximation of R1 and R2, whic
   - So SPEC v0.1's keyed 164-byte combiner input, under a shared untagged hash, loses the length separation that VSRC's 64-byte combiner happens to have.
 - **Consequence.** No attack exploiting the overlap was found (R4). The proof cannot use the disjoint-role shortcut for VSHARED or toy VSRC, and §6 replaces it.
 
+**R8. Companion-digest hit (VDIG(b), VSRCDIG(b); V0 and VSRC at real width).** Reported in §10.1 with the O-2 analysis.
+
 ## 5. Transfer map
 
 Bounds are relative to the V0 theorems (security-proof §4–§5): `δ_i` with `q_i, q_j, q_c`, selector slots `q_F`, and fork term `μ_i/M`, where `μ_1 = 2` and `μ_2 = 1` in the real suite. Every entry below is **[argued]**, except the rows marked **[Lean]**.
@@ -300,7 +303,7 @@ Extraction then proceeds as in security-proof §4.4: same `R_i*`, two residues `
   - It does not cover other readings of the post's encoding, or VSRC without range checks (R6).
   - It does not cover the post's later proposals (posts 2–4), as stated under the out-of-scope paragraph in §5.
 - **For SPEC v0.1:** an argued SUF proposition with a named single extra term, and measured absence of bit-flip, scalar-alias and residue-alias acceptance on the real suite. Mechanization is Stage 7.5.
-- **Attacks that survive real parameters:** only on VTRUNC(b) (`2^b`, EUF) and VNORANGE (zero cost, SUF only). Both are deliberate weakenings.
+- **Attacks that survive real parameters:** only on VTRUNC(b) (`2^b`, EUF) and VNORANGE (zero cost, SUF only). Both are deliberate weakenings. R8 (§10) applies to V0 and VSRC at real width, but at about `2^256/q_S` it is a tightness statement, not a practical attack.
 - **For the flat challenge (VFLAT, post 5):** kernel-checked theorems in all six games with a strictly smaller simulation error than nested v0.1 **[Lean]**. The source author's stated reasons for nesting are readability and modularity, not security ([post 6](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/6), §9).
 - No concrete security level is claimed for any variant (charter).
 
@@ -309,11 +312,12 @@ Extraction then proceeds as in security-proof §4.4: same `R_i*`, two residues `
 From the repository root:
 
 ```bash
-python3 -I -m unittest discover -s reference -p 'test_*.py'   # 93 tests
+python3 -I -m unittest discover -s reference -p 'test_*.py'   # 96 tests
 python3 -I reference/attacks.py --scaling --seeds 32           # the §4 table, about 20 s
+python3 -I reference/attacks.py --digest --seeds 32            # the §10 (R8) table, about 4 min
 ```
 
-Last run 2026-12-11, Python 3.14.8, OpenSSL 3.6.5: 93 tests passed and none were skipped, in 18 s.
+Last run 2026-12-11, Python 3.14.8, OpenSSL 3.6.5: 96 tests passed and none were skipped, in 20 s.
 
 ## 9. The flat challenge (VFLAT, post 5)
 
@@ -370,7 +374,7 @@ The same `δ` serves EUF, L_j, K_j and B_j and all their SUF versions, with the 
 - **What the proofs show against "completely equivalent".** Neither form has an attack in this study. The best strategy found against either is the generic `t/2^256` (R1). But the **proved bounds differ**.
   - Nested SPEC v0.1 carries the inner-digest birthday terms. With P-521 surviving at `2⁶⁴` queries its bound is about `2^-127`. VSRC's is about `2^-129`, with `qH` queries in total rather than per oracle (concrete-bounds §2).
   - VFLAT has none of these terms, and its bound matches single P-521 Schnorr with a 256-bit challenge, about `2^-163.5` ([concrete bounds](concrete-bounds.md)).
-  - All three bounds are kernel-checked. The difference is between upper bounds; no attack exploits it, and whether it reflects any real gap is **[open]** (O-2).
+  - All three bounds are kernel-checked. The difference is between upper bounds. Part of it reflects a real attack at about `2^256/q_S` in SUF and in VSRC's K/B (R8, §10). For v0.1 EUF it remains **[open]** (O-2).
   - In the secp256k1 direction the two forms agree after rounding.
 - **The modularity point is real, and has a cost.** The nested form does give each curve its own 32-byte digest, so code for one curve can treat the other curve's digest as an opaque input. The flat form costs fewer SHA-256 compressions (below) and has a shorter proof.
 - **Post 1's analogy.** Post 1: "for the purposes of verifying a single signature, you can just think of that extra hash in `e` as an opaque tag." Each component then looks like a single-curve `(s, e)` Schnorr signature with an extra input. The analysis above shows the flat form satisfies the same intuition more directly: the shared challenge already binds both transcripts.
@@ -385,3 +389,78 @@ The same `δ` serves EUF, L_j, K_j and B_j and all their SUF versions, with the 
 
 **Quantum remark.** Post 5 also asks about a weak quantum computer that breaks only the smaller curve. That is the O-7 case of a capability outside the ordinary DL experiment ([security-proof §9.1](security-proof.md#91-which-theorem-needs-which-assumption)). Classical access to such a device fits the relativized experiment. General quantum adversaries are out of scope.
 
+## 10. O-2 tightness: do the nested birthday terms reflect an attack?
+
+[Post 6](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/6) expects the nested and flat forms to be equivalent. In this repository's results they have different proved bounds. With P-521 surviving, nested SPEC v0.1 and VSRC are limited by terms of order `q²/2^256` from the 256-bit inner digests. VFLAT has no such term (§9; [concrete-bounds](concrete-bounds.md)). This section asks which of two things is true. Either (a) some attack exploits 256-bit inner-digest or combiner collisions, or (b) a tighter proof for the nested form avoids the `q²/2^256` scale.
+
+**Answer in short.**
+- (a) Partly. There are real attacks at the bilinear scale `t·q_S/2^256`, for `t` hash trials and `q_S` signing queries. They exist in three settings:
+  - SUF in games L, K and B, for both SPEC v0.1 and VSRC;
+  - EUF in games K and B, for VSRC only.
+
+  With `q_S ≈ t` this reaches the `q²/2^256` scale, so the corresponding terms are tight up to constants in those games. **[argued]** for the cost, **[demo]** at truncated digest width (R8). No attack was found when `q_S` is small, and none in v0.1 EUF L/K/B.
+- (b) Not achieved. One route was tried, forking at the adversary's inner query instead of its combiner query. It removes the adversary-only collision terms from `δ`. But the residue-tie cost that replaces them puts a `q²/M` penalty back into the fork. So the advantage it lets one infer is no better (below). **[argued]**
+- O-2 therefore stays **[open]** as a proof question for v0.1 EUF and for small `q_S`. It is now partly answered by attacks for SUF, and for VSRC under a changed companion key. Neither attack is anywhere near practical at real width: about `2^256/q_S` hash evaluations.
+
+### 10.1 The attacks (R8)
+
+**R8. Companion-digest hit (VDIG(b), VSRCDIG(b) at toy width; V0 and VSRC at real width).**
+- **Games.** SUF-L_j, SUF-K_j and SUF-B_j for both nested forms. EUF-K_j and EUF-B_j for VSRC. The adversary needs the companion secret `x_j`, which L_j and K_j give and B_j can obtain. It also needs `q_S` signing replies on **one** message `m`.
+- **Method.**
+  - The signer returns `σ_k = (s_{i,k}, s_{j,k}, e_k)` for `k = 1..q_S`. Each one has a fresh companion nonce, and so a fresh companion digest `h_{j,k}`. The adversary recomputes each `h_{j,k}` from public data, since `R_{j,k} = s_{j,k}G − c_{j,k}P_j`.
+  - It tries commitments `R' = rG_j` for consecutive `r`, at one point addition per trial. Each trial costs one inner hash `H_j(ser R' ‖ ser P' ‖ M)`.
+  - When the result equals any `h_{j,k}`, the combiner input of `σ_k` is unchanged, so `e_k` is unchanged too. The adversary outputs `(s_{i,k}, r + c_{j,k}x', e_k)`. Component `i` is copied and component `j` is honest under `x'`.
+  - With `x' = x_j` and `P' = P_j`, this is a new signature on a signed message: an SUF win. With a fresh `x'` and `P' = x'G_j ≠ P_j`, it is a valid signature under a changed companion key, which K_j counts as a win even on a signed message (security-proof §2).
+- **Where it fails.**
+  - The keyed v0.1 combiner `H_c(ser P_1 ‖ ser P_2 ‖ h_1 ‖ h_2)` binds `P_j`, so the changed-key version is rejected there even after a digest hit (`test_digest_hit_changed_key`). VSRC's keyless combiner `h(e_1 ‖ e_2)` accepts it.
+  - In VFLAT the challenge input contains `R_j` itself, so no digest is shared to hit.
+  - Without `x_j` (plain EUF-CMA or SUF-CMA) component `j` cannot be completed.
+- **Cost.** Each trial hits one of `q_S` uniform `b`-bit targets with probability `q_S/2^b`. So the expected trials are about `2^b/q_S`, and about `2^256/q_S` at real width. This is a factor `q_S` better than the generic `t/2^256` challenge guess (R1). **[argued]**
+- **Measured** with `attacks.digest_hit_forgery`, real curves, `b = 16`, 32 seeds:
+
+| Game | Variant | `q_S` | Mean trials | `2^16/q_S` | Hits | Accepted |
+|---|---|---|---|---|---|---|
+| SUF | VDIG(16) | 1 | 48,728 | 65,536 | 32 | 32 |
+| SUF | VDIG(16) | 4 | 13,802 | 16,384 | 32 | 32 |
+| SUF | VDIG(16) | 16 | 3,890 | 4,096 | 32 | 32 |
+| SUF | VSRCDIG(16) | 1 | 64,282 | 65,536 | 32 | 32 |
+| SUF | VSRCDIG(16) | 4 | 14,342 | 16,384 | 32 | 32 |
+| SUF | VSRCDIG(16) | 16 | 3,893 | 4,096 | 32 | 32 |
+| changed key (K) | VSRCDIG(16) | 1 | 62,299 | 65,536 | 32 | 32 |
+| changed key (K) | VSRCDIG(16) | 4 | 20,670 | 16,384 | 32 | 32 |
+| changed key (K) | VSRCDIG(16) | 16 | 4,636 | 4,096 | 32 | 32 |
+| changed key (K) | VDIG(16) | 16 | 4,230 | 4,096 | 32 | **0** |
+
+  The mean cost falls about linearly in `q_S`, as predicted. The trial counts are geometric, so a 32-seed mean has a relative standard error of about 18%. The last row is the negative control: digest hits occur at the same rate, and the keyed v0.1 combiner rejects every one of them. Command: `python3 -I reference/attacks.py --digest --seeds 32` (about 4 minutes, 2026-12-11, Python 3.14.8).
+
+- **What it shows.** The SUF companion term `q_j(q_j−1)/(2M)` of v0.1 (security-proof §3), and VSRC's shared birthday term in SUF and in K/B, are tight up to constants once `q_S` is comparable to the hash budget. These terms are not proof artifacts. The attack does not reach v0.1 EUF on a fresh message. That would need two simultaneous digest matches, or a combiner match on a fresh input, and no linear-cost strategy for it was found. **[open]**
+- **Relevance.** None at real width. It does mean that the post's nested form and the flat form are not equivalent in SUF and companion-key games. The flat form is immune; the nested forms lose a factor `q_S`. Whether that matters depends on whether SUF matters for the use case (security-model §5).
+
+### 10.2 The tighter-proof attempt
+
+The existing nested proofs pick the fork at the adversary's combiner query `X*`. They pay `q_i²/2M` (inner collisions) and `q_i q_c/M` (late inner preimages) so that the surviving commitment is fixed across the two branches. That is the fixing lemma, security-proof §4. For SUF they also pay `q_j²/2M` for the companion.
+
+**Sketch: fork at the inner query.** Let `Y* = ser R* ‖ ser P_i ‖ M*` be the forgery's surviving inner input. Classify it by its first definition.
+1. **An adversary inner query.** Fork at `Y*`, with index space the adversary's `H_i` and `H_c` queries. `Y*` contains `R*`, so both branches share it, as in VFLAT. No fixing, `Coll_i` or late term is needed. Adversary-only collisions are irrelevant here. This removes the zero-signing-query counterexample to the existing selector that `astra-prime` found (security/O2 audit).
+2. **A signer evaluation, of any role and any message.** Fork at `X*` as before. Extraction needs only that both branches use the same `Y*`. That fails only if another cell's output equals the signer-fresh digest. The bilinear charges are:
+   - `q_S·q/M` for adversary-versus-signer and `q_S²/2M` for signer-versus-signer;
+   - `q_S·q/(n_j−1)` for a Sign companion address that was already defined. Only after this charge is the companion digest a fresh uniform value. The cache-hit case was raised by `astra-prime`.
+
+   The same-role, same-message conclusion is used only when `X*` is the signer's programmed cell. Under VSRC's single oracle, a cell can serve different roles on different messages, so provenance must record "defined by Sign", not the role.
+3. **First defined at the final Verify.** About `(q_c + q_S + 1)/M + 1/M`.
+
+**Why it does not help.** In case 1 the fresh fork answer is an inner digest `h'`, not a challenge. The adversary's second branch may then evaluate several new combiner cells and choose among their answers. The probability that the extracted residues tie, `c(X**) ≡ c(X*) mod n_i`, must therefore be counted over every first definition in the branch-2 suffix: about `(q_c + q_S + 1)μ_i/M`. It cannot be charged as one draw.
+- **Charged after the fork,** this gives `a²/q − O(q/M)`, which is positive only when `a ≳ q/√M`. For example, with `q_S = 0`, `q = 2^64` and `a = 2^−96`, the existing bound is positive (`δ ≈ 2^−129`), but `q/M = 2^−192` already exceeds `a²/q = 2^−256`. That comparison is `astra-prime`'s.
+- **Charged inside the fork, per selected slot,** this gives `a(a/q − (q_c + q_S + 1)μ_i/M)`. That is positive only when `a ≳ q²/M`, which is the same birthday scale as the `δ` terms it replaced.
+
+So the route moves the `q²/M` scale from `δ` into the fork penalty, and the advantage one can infer is no better. **[argued]** A tighter result would need a joint estimate of residue ties and successful selection on both branches, or a different extractor. Neither is attempted here. **[open]**
+
+### 10.3 Status by game
+
+| Game | v0.1 | VSRC | VFLAT |
+|---|---|---|---|
+| EUF-L_j | Birthday terms in the proved bound. No attack found. **[open]** | Same. **[open]** | No birthday term **[Lean]** |
+| EUF-K_j, EUF-B_j | Same as EUF-L_j. The keyed combiner stops R8. **[open]** | R8 at `≈ 2^256/q_S` **[argued]**, **[demo]** | No birthday term **[Lean]** |
+| SUF-L_j, SUF-K_j, SUF-B_j | R8 at `≈ 2^256/q_S`. The companion term is tight up to constants for `q_S ≈ q` **[argued]**, **[demo]** | R8 at `≈ 2^256/q_S` **[argued]**, **[demo]** | No birthday term **[Lean]** |
+
+With `q_S` small, no game has an attack at the `q²/2^256` scale. That gap between proof and attack is the remaining content of O-2.

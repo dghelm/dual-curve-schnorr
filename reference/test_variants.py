@@ -156,6 +156,30 @@ class TestAttacks(unittest.TestCase):
         self.assertIsNotNone(msg)
         self.assertEqual(V.VTRUNC(8).verify(dcs.REAL, self.real["P1"], self.real["P2"], b"", msg, sig), dcs.ACCEPT)
 
+    def test_digest_width_256_is_v0_and_vsrc(self):
+        """VDIG(256) and VSRCDIG(256) are V0 and VSRC byte for byte."""
+        g1, g2 = dcs.REAL.g1, dcs.REAL.g2
+        R1, R2 = g1.mul(11, g1.G), g2.mul(13, g2.G)
+        P1, P2 = g1.mul(0x1234567, g1.G), g2.mul(0x7654321, g2.G)
+        for a, b in ((V.VDIG(256), V.V0), (V.VSRCDIG(256), V.VSRC)):
+            self.assertEqual(a.challenge(dcs.REAL, R1, R2, P1, P2, b"", b"m"),
+                             b.challenge(dcs.REAL, R1, R2, P1, P2, b"", b"m"))
+
+    def test_digest_hit_suf_nested(self):
+        """R8, VDIG(8) and VSRCDIG(8): a second valid signature on a signed message."""
+        for v in (V.VDIG(8), V.VSRCDIG(8)):
+            ok, pk1, sig, trials, hit = attacks.digest_hit_forgery(v, dcs.REAL, "suf", 4, 0x1234567, 0x7654321, seed=5)
+            self.assertTrue(hit and ok, v.name)
+
+    def test_digest_hit_changed_key(self):
+        """R8, changed companion key: accepted by the keyless VSRCDIG(8) combiner and
+        rejected by the keyed VDIG(8) combiner even after a digest hit."""
+        ok, _, _, _, hit = attacks.digest_hit_forgery(V.VSRCDIG(8), dcs.REAL, "key", 4, 0x1234567, 0x7654321, seed=6)
+        self.assertTrue(hit and ok)
+        ok, _, _, _, hit = attacks.digest_hit_forgery(V.VDIG(8), dcs.REAL, "key", 4, 0x1234567, 0x7654321, seed=6)
+        self.assertTrue(hit)
+        self.assertFalse(ok)
+
     def test_zero_residue_toy(self):
         """V0, L_2, toy: once c_1 = 0, component 1 verifies without x_1. Toy only:
         the expected cost is about n_1 trials here and about 2^255 in the real suite."""

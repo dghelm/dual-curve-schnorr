@@ -165,7 +165,7 @@ This is *not* equivalent to message grinding in plain Schnorr. Here the adversar
 | Forcing a weak residue such as `c_i = 0`, which makes `Rel_i` independent of `x_i` | `e ∈ {0, n_1}`: `q·2^−255` | `e = 0`: `q·2^−256` | [argued] |
 | Any attack that needs `c_i` in a set of density `ρ` for a fixed commitment | `≈ 1/ρ` combiner queries, since each fresh output is uniform | same | [argued] for this cost; [open] whether such sets help an attacker |
 | Discrete log in `𝔾_i` | outside this model: no concrete-cost claim is made here (AGENTS.md) | same | — |
-| Inner-digest collisions (`h_i`, 256-bit) | no attack known. Appears only as a reduction term (§7.2 step 4) | same | [argued] for "no attack known", [open] for a proof that none exists |
+| Inner-digest collisions (`h_i`, 256-bit) | no EUF attack known. Appears as a reduction term (§7.2 step 4). In SUF, hitting a signer's companion digest costs about `2^256/q_S` (R8, [attacks-and-variants §10](attacks-and-variants.md#10-o-2-tightness-do-the-nested-birthday-terms-reflect-an-attack)) | same | [argued] for both; [open] for a proof that no EUF attack exists |
 
 For each surviving component, the challenge-guessing strategy succeeds with probability about `q/2^256` after `q` fresh combiner queries. Every bound on V0 therefore contains a term of that order, whichever curve survives. **[argued]** That is a statement about one strategy, kept symbolic. How it compares with the cost of discrete logarithms in either group is not claimed here (AGENTS.md: no bit-security claims from abstract proofs). The truncated-challenge measurements in [attacks-and-variants.md](attacks-and-variants.md) §4 (R1) cover only `b ≤ 16`; the `b = 256` case is an argued extrapolation. Optimal generic costs are **[open]** pending the reduction.
 
@@ -178,9 +178,9 @@ The *proposed* bound in §7.2 is weaker than the generic estimate, and it is not
 ## 9. O-2: should `h_1`/`h_2` or `e` be wider?
 
 - **Wider `e`, for example 64 bytes.** This removes the `2^256` challenge-guessing cap for surviving P-521, and it makes the residue map for P-521 cover more of `ℤ/n_2ℤ`, which special soundness does not require. It costs 32 bytes, for a 162-byte signature. Its main value would be slack in the proposed bound (§7.2). **[argued]**
-- **Wider `h_i`.** This would remove the `q_h²/2^256` collision term from the reduction. No generic attack it would prevent is known. **[argued]**
+- **Wider `h_i`.** This would remove the `q_h²/2^256` collision term from the reduction. It would also stop one real attack, at about `2^256/q_S` hash evaluations. With `q_S` signatures on one message, that attack hits a signer's companion digest and wins SUF in L/K/B, and a changed companion key in VSRC's K/B ([attacks-and-variants §10](attacks-and-variants.md#10-o-2-tightness-do-the-nested-birthday-terms-reflect-an-attack), R8). No attack at that scale is known for v0.1 EUF. **[argued]**
 - The same [Delving post 3](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/3) states that a 256-bit `e` suffices. **[expert claim]** It does not change the analysis above.
-- Recommendation: keep the v0 widths for the experiment, and leave O-2 **[open]** (SPEC v0.1 §9) until §7.5 item 1 is written properly. A wider variant would be a new SPEC version, not an amendment.
+- Recommendation: keep the v0 widths for the experiment, and leave O-2 **[open]** (SPEC v0.1 §9) until §7.5 item 1 is written properly. Attacks-and-variants §10 settles part of it: the SUF companion term is tight up to constants when `q_S` is comparable to the hash budget, and one tighter-proof route fails. A wider variant would be a new SPEC version, not an amendment.
 
 ## 10. O-3: reject `c_i = 0`?
 
