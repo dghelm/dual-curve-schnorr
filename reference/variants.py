@@ -1,7 +1,7 @@
 """Frozen construction variants for milestone 7.6 (TEST-ONLY).
 
-Each variant changes exactly what its definition in docs/security-proof.md §6
-says, and nothing else. Everything not named reuses SPEC v0.1 via dcs.py:
+Each variant changes exactly what its definition in docs/attacks-and-variants.md
+§2 says, and nothing else. Everything not named reuses SPEC v0.1 via dcs.py:
 groups, encodings, scalar widths, the key decoding rules and verify order
 (steps 1-6). A variant may add one step, "ChallengeInvalid", after step 2.
 
@@ -16,6 +16,14 @@ groups, encodings, scalar widths, the key decoding rules and verify order
   VTRUNC(b) SPEC v0.1, but the challenge is the top b bits of H_c(...), sent as a
             32-byte integer < 2^b; c_i = c mod n_i.
   VZREJ     SPEC v0.1, plus rejection of c_1 = 0 or c_2 = 0 (ChallengeInvalid).
+
+Added 2026-12-11 (frozen before the experiments that use them):
+  VSHARED   SPEC v0.1 byte strings, but all three roles use one untagged SHA-256:
+            H_1 = H_2 = H_c = h. Isolates the post's single shared hash.
+  VNORANGE  SPEC v0.1, but Verify step 2 has no canonical range check: s_i is any
+            fixed-width integer and the reconstruction uses s_i mod n_i.
+  VRESCMP   SPEC v0.1, but Verify step 6 compares residues (c_1, c_2) of the
+            recomputed challenge with those of the transmitted e, not bytes.
 """
 
 from __future__ import annotations
@@ -42,6 +50,11 @@ class Variant:
             e1 = dcs.sha256(g1.ser(R1) + g1.ser(P1) + msg)
             e2 = dcs.sha256(g2.ser(R2) + g2.ser(P2) + msg)
             return dcs.sha256(e1 + e2)
+        if self.kind == "shared":
+            M = dcs.message_block(ctx, msg)
+            h1 = dcs.sha256(g1.ser(R1) + g1.ser(P1) + M)
+            h2 = dcs.sha256(g2.ser(R2) + g2.ser(P2) + M)
+            return dcs.sha256(g1.ser(P1) + g2.ser(P2) + h1 + h2)
         if self.kind == "nokey":  # inner digests only; V0's keyed combiner is never evaluated
             h1, h2 = dcs.inner_digests(suite, R1, R2, P1, P2, ctx, msg)
             return dcs.tagged_hash(suite.tagc, h1 + h2)
@@ -50,7 +63,7 @@ class Variant:
             return (int.from_bytes(e, "big") % g1.n).to_bytes(32, "big")
         if self.kind == "trunc":
             return (int.from_bytes(e, "big") >> (256 - self.bits)).to_bytes(32, "big")
-        return e  # v0, zrej
+        return e  # v0, zrej, norange, rescmp
 
     def residues(self, suite, e: bytes):
         return dcs.residues(suite, e)  # red: e < n_1 < n_2, so c_1 = c_2 = int(e)
@@ -92,6 +105,8 @@ class Variant:
         if len(sig) != suite.sig_len:
             return "BadLength"
         s1, s2, e = dcs.split_sig(suite, sig)
+        if self.kind == "norange":
+            s1, s2 = s1 % g1.n, s2 % g2.n
         if s1 >= g1.n:
             return "ScalarOutOfRange1"
         if s2 >= g2.n:
@@ -115,7 +130,11 @@ class Variant:
             return "NonceIdentity1"
         if g2.is_identity(R2):
             return "NonceIdentity2"
-        if self.challenge(suite, R1, R2, P1, P2, ctx, msg) != e:
+        e2 = self.challenge(suite, R1, R2, P1, P2, ctx, msg)
+        if self.kind == "rescmp":
+            if self.residues(suite, e2) != (c1, c2):
+                return "ChallengeMismatch"
+        elif e2 != e:
             return "ChallengeMismatch"
         return dcs.ACCEPT
 
@@ -125,6 +144,9 @@ VSRC = Variant("VSRC", "src")
 VNOKEY = Variant("VNOKEY", "nokey")
 VRED = Variant("VRED", "red")
 VZREJ = Variant("VZREJ", "zrej")
+VSHARED = Variant("VSHARED", "shared")
+VNORANGE = Variant("VNORANGE", "norange")
+VRESCMP = Variant("VRESCMP", "rescmp")
 
 
 def VTRUNC(bits: int) -> Variant:
@@ -132,4 +154,4 @@ def VTRUNC(bits: int) -> Variant:
     return Variant(f"VTRUNC{bits}", "trunc", bits=bits)
 
 
-ALL_FIXED = (V0, VSRC, VNOKEY, VRED, VZREJ)
+ALL_FIXED = (V0, VSRC, VNOKEY, VRED, VZREJ, VSHARED, VNORANGE, VRESCMP)

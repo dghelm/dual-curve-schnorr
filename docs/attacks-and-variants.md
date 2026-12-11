@@ -1,0 +1,304 @@
+# Attacks and the source-faithful variant (Stage 7.6)
+
+Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-11, against [SPEC](../SPEC.md) v0.1 and Stage 7.6 of the [milestone 7 charter](milestone-7-security-proofs.md). This file replaces §6–§8 of [security-proof.md](security-proof.md), which now point here. The games, notation and theorems it refers to are those of security-proof §1–§5.
+
+## Summary
+
+- **No break of the source construction was found.** VSRC is this repository's frozen reading of the [post-1 construction](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/1) (§2). In the real suite, every theorem proved for SPEC v0.1 is argued to transfer to VSRC, with one shared-hash query count, a `2/M` final-evaluation term, and one extra companion-collision term in the adversarial-key games (§5, §6). **[argued]** Among the strategies considered (§4), none beats the generic `t/2^256` strategy. That is evidence about those strategies, in the random-oracle model, for the frozen VSRC with range checks. It is not a proof that no faster attack exists.
+- **No malleability in SPEC v0.1's 130-byte signature.** Fixed widths, canonical scalar ranges, byte comparison of `e` and injective point encodings give strong unforgeability at the cost of one companion-collision term (§3). **[argued]**; mechanization is Stage 7.5.
+- **Two verifier deviations break SUF.**
+  - Dropping the scalar range check (VNORANGE) gives about 127 valid aliases of every real-suite signature, at zero cost (R6).
+  - Comparing residues instead of bytes (VRESCMP) gives aliases in the toy suite only (R5).
+  - Neither deviation affects EUF.
+- **Structural attacks that survive real parameters exist only for weakened variants.**
+  - Truncated challenges, VTRUNC(b): about `2^b` hash trials (R1, R2).
+  - VNORANGE: SUF only (R6).
+- **The post's single shared hash.** No attack exploiting it was found among the strategies considered (R4, R7). It does change the proof, which needs one hash table with a single fork index and one extra `2/M` term (§6). That argument also covers the toy-suite VSRC, which was [open] in the previous draft. **[argued]**
+
+## 1. Scope and labels
+
+Labels are those of [security-proof.md](security-proof.md#labels): **[proved]** (kernel-checked, cited by name), **[argued]** (a written argument here, unchecked by machine), **[open]**, **[expert claim]**. Runtime experiments are measurements on stated inputs. They are never proofs. A toy-group forgery disproves nothing, because toy discrete logs are trivial.
+
+The games are those of security-proof §2: EUF-CMA, L_j (leaked key), K_j (adversarial companion key), B_j (broken group, with DL-O_j), and their SUF versions. `i` is the surviving index and `j = 3 − i`.
+
+**What is proved for V0 (SPEC v0.1).**
+- Theorems A_1 and A_2 (game L_j) are **[proved]** (RESULTS.md, PRs #10 and #14).
+- Theorems B_1 and B_2 (game K_j) are **[proved]**: `Companion.First.theorem_B₁`, `Companion.Second.theorem_B₂` and their corollaries (RESULTS.md, PR #16). They reduce to ordinary DL_i.
+- Theorems C_1 and C_2 (game B_j) are **[proved]** relative to `DL_i^{DL-O_j}`: `Broken.First.theorem_C₁`, `Broken.Second.theorem_C₂` and their corollaries (RESULTS.md, PR #17). The surviving discrete log is hard with oracle access to companion logarithms only under SPEC O-7, which stays **[open]**.
+- SUF is Stage 7.5, in progress.
+
+Every statement about another variant is a transfer argument. Each one is **[argued]**, and none is mechanized.
+
+## 2. Frozen variants
+
+The first six were frozen on 2026-12-10 and the last three on 2026-12-11, each before any experiment that uses it. Git history records the second freeze as a separate commit before the experiments. Each variant differs from SPEC v0.1 in exactly the listed points. Everything else stays as in v0.1: groups, `ser_i` and key decoding, scalar widths and canonical ranges, the domain `𝒟`, signing, and Verify steps 1–6. A variant may add a `ChallengeInvalid` check after step 2. The executable definitions are in [`reference/variants.py`](../reference/variants.py).
+
+| Id | Frozen | Changes from SPEC v0.1 |
+|---|---|---|
+| **V0** | 2026-12-10 | None |
+| **VSRC** (source-derived) | 2026-12-10 | One untagged hash `h = SHA-256` for all three roles: `e_1 = h(ser_1 R_1 ‖ ser_1 P_1 ‖ m)`, `e_2 = h(ser_2 R_2 ‖ ser_2 P_2 ‖ m)`, `e = h(e_1 ‖ e_2)`. There is no tag, suite ID, context or length prefix, and no key in the combiner. `ctx` must be empty, otherwise `ContextUnsupported` |
+| **VNOKEY** | 2026-12-10 | The combiner is `H_c(h_1 ‖ h_2)`, so the keys appear only in the inner hashes |
+| **VRED** | 2026-12-10 | The transmitted challenge is `e := int(H_c(X)) mod n_1`, as 32 bytes, with `c_1 = c_2 = int(e)`: one common challenge domain `[0, n_1)`. Verify adds `ChallengeInvalid` if `int(e) ≥ n_1` |
+| **VTRUNC(b)** | 2026-12-10 | The challenge is `c = ⌊int(H_c(X)) / 2^{256−b}⌋`, sent as a 32-byte integer, with `c_i = c mod n_i`. Verify adds `ChallengeInvalid` if `c ≥ 2^b` |
+| **VZREJ** | 2026-12-10 | Sign refuses, and Verify returns `ChallengeInvalid`, when `c_1 = 0` or `c_2 = 0` |
+| **VSHARED** | 2026-12-11 | SPEC v0.1's three hash inputs, byte for byte, but all three roles use one untagged `h = SHA-256`: `H_1 = H_2 = H_c = h` |
+| **VNORANGE** | 2026-12-11 | Verify step 2 has no canonical range check. `s_i` is any integer of its fixed width, and reconstruction uses `s_i mod n_i` |
+| **VRESCMP** | 2026-12-11 | Verify step 6 compares the residues `(c_1, c_2)` of the recomputed challenge with those of the transmitted `e`, instead of the bytes |
+
+**Which variant isolates which question.**
+
+| Question (charter §7.6 and the Stage 7.6 request) | Variant |
+|---|---|
+| No key binding in the combiner | VNOKEY; VSRC also has it |
+| The source's `e = h(e_1, e_2)` (the post's `h(e_2, e_5)`) | VSRC |
+| The post's single shared `h` | VSHARED isolates it; VSRC also has it |
+| A challenge reduced to a smaller common domain | VRED (`[0, n_1)`), VTRUNC(b) (`[0, 2^b)`) |
+| `c_i = 0` handling | V0 accepts; VZREJ rejects |
+| Encoding malleability (for SUF, §3) | VNORANGE (scalars), VRESCMP (challenge) |
+
+**VSRC decomposes into three changes from V0:**
+1. the shared untagged hash, which is VSHARED's change;
+2. the keyless combiner, which is VNOKEY's change;
+3. its own encoding: no suite ID, no `ctx`, no length prefixes, and a 64-byte combiner input.
+
+Its challenge semantics (`c_i = int(e) mod n_i`, `c_i = 0` accepted, byte comparison) are V0's. §5 and §6 treat the three changes separately and then combine them.
+
+**VSRC normalizations** relative to the [source post](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/1). Item (a) corrects an apparent typo. Items (b)–(e) are choices this variant makes where the post is silent or inconsistent. Item (f) keeps the post as written.
+
+- (a) Typo correction: `R_5 = k_5 G_5`, not `x_5 G_5` (SPEC §1 item 2).
+- (b) The inner field order is `(R, P, m)`. That is how the post's shared-`e` section defines `e_2` and `e_5` and writes verification. Its expanded signing line writes `(P, R, m)`.
+- (c) Encoding choice (this variant's, not the post's): tuples are plain concatenation, points are SEC1 compressed with fixed width, `m` is a raw suffix, and the combiner takes the 64-byte `e_1 ‖ e_2`. The post gives no encoding. This one parses uniquely, because every field before `m` has a fixed width.
+- (d) The tuple order `(s_2, s_5, e)` follows the post. The scalar widths 32, 66 and 32 are this variant's choice. The post leaves the P-521 ("BIP340.521") encoding open.
+- (e) Range, key and identity checks follow v0.1. The post is silent on them. R6 shows what dropping the range check would cost.
+- (f) The post's single shared `h` is kept, as the charter requires, so the three roles share one oracle.
+
+A result about VSRC is a result about this defined variant. It is not about any other byte construction the post might be read as describing.
+
+## 3. The SPEC v0.1 signature encoding and strong unforgeability
+
+A V0 signature is `s_1 (32 bytes) ‖ s_2 (66 bytes) ‖ e (32 bytes)`, 130 bytes in the real suite. Verify accepts it only if:
+- the length is exact (step 1);
+- `s_1 < n_1` and `s_2 < n_2` (step 2);
+- both keys are canonical compressed encodings (step 3);
+- both reconstructed nonces `R'_i = s_i G_i − c_i P_i` are non-identity (step 5);
+- the raw bytes `e` equal `H_c(X)` (step 6).
+
+**Lemma U (unique response).** Fix the decoded keys `P_1, P_2` and a 32-byte `e`, and let `c_i = int(e) mod n_i`. For each pair of points `(R_1, R_2)` there is exactly one pair `(s_1, s_2) ∈ [0, n_1) × [0, n_2)` with `s_i G_i = R_i + c_i P_i`. This holds also when `c_i = 0`, where `s_i` is the logarithm of `R_i`. **[argued]** `G_i` generates a group of prime order `n_i`, so `s ↦ s G_i` is a bijection from `[0, n_i)` onto `𝔾_i`.
+
+**Lemma E (no encoding aliases).** An accepted 130-byte string is the canonical encoding of its decoded triple `(s_1, s_2, e)`. **[argued]**
+- The fields have fixed offsets.
+- Step 2 accepts only one integer per residue class.
+- `e` is compared as raw bytes, not as residues.
+- Each public key has exactly one accepted encoding, since uncompressed, hybrid and `x ≥ p` forms are rejected (`test_key_encoding_unique`, and `test_curves.py`).
+
+**Proposition S (SUF for V0).** Let `σ ≠ σ'` be two signatures accepted for the same keys and the same `(ctx, m)`. By Lemma E their decoded triples differ. **[argued]**
+- If `e' ≠ e`, the combiner inputs differ, because `H_c` is a function.
+- If `e' = e`, Lemma U gives `R'_k ≠ R_k` for some `k`. `ser_k` is injective on non-identity points, so the two inner inputs for component `k` differ. Then:
+  - either `h'_k ≠ h_k`, so the combiner inputs `X' ≠ X` are different strings with the same output `e`;
+  - or `h'_k = h_k`, which is an `H_k` collision.
+
+In the reduction of Theorems A_i and B_i, `σ` is a signing reply, whose combiner input `X` is a programmed point. A fresh combiner input `X'` is handled exactly as a fresh-message forgery: it is not programmed, so the reduction forks on it. What remains is the programmed-cell case `X' = X`. There, key binding makes the keys equal, so `h'_i = h_i` and `h'_j = h_j`.
+- If the component-`i` inner inputs differ, that is an `H_i` collision, already inside `δ_i` (`Coll_i`).
+- If the component-`j` inner inputs differ, that is an `H_j` collision. This is the one new term.
+- Otherwise `R_1, R_2` and the message agree, so `σ' = σ` by Lemmas U and E, and `σ'` is not fresh.
+
+Hence the anticipated SUF loss is `δ_i^{SUF} = δ_i + q_j(q_j − 1)/(2M)`. Here `q_j` counts every `H_j` definition: the adversary's, one per Sign, and the final Verify's. **[argued]**
+- There is no late-preimage term for `H_j`, because the final Verify's evaluation is in the table.
+- There is no zero-residue term, because Lemma U covers `c_i = 0`.
+- There is no encoding term, because of Lemma E.
+
+The fork term `μ_i/M` is unchanged. This sharpens the `q_j²/(2M)` of the earlier §5.4 sketch. It is the target the Proof lane adopted for Stage 7.5 (reviewed 2026-12-11), and security-proof §5.4 now states it.
+
+**Measured on the real suite** ([`reference/test_variants.py`](../reference/test_variants.py), `TestEncoding`):
+- One flipped bit at each of the 130 byte positions (bit `pos mod 8` of byte `pos`, so 130 of the 1,040 single-bit changes) is rejected by V0 (`test_bit_flips_rejected`).
+- No other 32-byte `e` has the same residues, since `c_2 = int(e)`, so no residue alias exists (`test_residue_partners_real_none`).
+- All 127 scalar aliases `s_2 + k·n_2` of a fixture signature are rejected with `ScalarOutOfRange2` (`test_scalar_aliases_norange_only`).
+
+**Answer to the Stage 7.5 question.** SPEC v0.1's 130-byte encoding has no structural malleability that would make SUF false. **[argued]** The two deviations that would break SUF are R5 and R6 in §4.
+
+## 4. Attack reports
+
+Each report names the variant, the game, the adversary's capabilities, how to reproduce it, and how its cost scales. Reproduction:
+- `python3 -I reference/attacks.py --scaling --seeds 32` takes about 20 s (2026-12-11, Python 3.14.8). Its output is identical to the 2026-12-10 run, since the seeds are fixed.
+- The tests are in [`reference/test_variants.py`](../reference/test_variants.py).
+
+| Attack | Variant | Game | Mean trials | Expected |
+|---|---|---|---|---|
+| R1 `challenge_guess` | VTRUNC(4) | EUF-CMA | 20 | 16 |
+| R1 `challenge_guess` | VTRUNC(8) | EUF-CMA | 217 | 256 |
+| R1 `challenge_guess` | VTRUNC(12) | EUF-CMA | 3661 | 4096 |
+| R1 `challenge_guess` | VTRUNC(16) | EUF-CMA | 71151 | 65536 |
+| R2 `companion_grinding` | VTRUNC(4) | L_1 | 15 | 16 |
+| R2 `companion_grinding` | VTRUNC(8) | L_1 | 259 | 256 |
+| R2 `companion_grinding` | VTRUNC(10) | L_1 | 1052 | 1024 |
+| R3 `zero_residue`, toy | V0 | L_2 | 58830 | 65521 |
+| R6 `scalar_aliases` | VNORANGE | SUF-CMA, one Sign query | 0 (127 aliases) | 127 or 128 |
+
+Each mean is over 32 seeds. Under the geometric approximation of R1 and R2, which holds over the measured range, the relative standard error is about 18%.
+
+**R1. Challenge guessing.** VTRUNC(b), game EUF-CMA. The adversary has no key and makes no signing query. It needs only the public keys and hash evaluations. Real secp256k1 and P-521 arithmetic is used.
+- Method: fix `(s_1, s_2, c)` and set `R_i = s_i G_i − c_i P_i`. Vary the message until the truncated combiner output equals `c`.
+- Success probability after `t` **fresh** combiner definitions is `1 − (1 − 2^{−b})^t ≤ t/2^b`. Distinct messages give distinct inner inputs, but their digest pairs `(h_1, h_2)` can repeat. A repeat gives no fresh combiner input, and among `t` trials that happens with probability at most `t(t − 1)/(2M²)`. So the per-trial success probability is `2^{−b}` up to that allowance, and the expected cost is about `2^b` trials, plus two scalar multiplications per curve in total. **[argued]**
+- **Measured:** only `b ∈ {4, 8, 12, 16}`. The forgery is accepted by VTRUNC(b) and rejected by V0 (`test_challenge_guess_real_curves`).
+- **Extrapolated to V0** (`b = 256`, not run): the same strategy succeeds with probability about `t/2^256` after `t` evaluations, in EUF-CMA and hence in every game. Every security statement for V0 is therefore bounded by a term of order `t/2^256`, whichever curve survives. **[argued]**
+  - This is one strategy's success probability, kept symbolic per the charter.
+  - It does not settle whether the 32-byte challenge is adequate (O-1, O-2 stay [open]), and it disproves nothing about V0.
+  - [Delving post 3](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/3) states that "a 256-bit $e$ hash suffices". **[expert claim]** Nothing here depends on it.
+- The same strategy applies unchanged to VSRC, VSHARED and VNOKEY, with the same `t/2^256`.
+
+**R2. Companion grinding.** VTRUNC(b), game L_1. The adversary knows `x_1` (secp256k1 broken). The message is fixed, and only the broken component's nonce `k_1` varies.
+- Cost: about `2^b` trials, with one secp256k1 point addition per trial.
+  - That is a geometric approximation. Distinct nonces `k_1` can give the same `h_1` (an `H_1` collision, probability at most `t²/(2M)` among `t` trials), and then the combiner input repeats.
+  - The nonce enumeration cycles only after `n_1 − 1` trials.
+  - The approximation is claimed only for `t ≪ min(√M, n_1)`, which covers the measured range. **[argued]**
+- Meaning: with this strategy, adaptive control of the broken component's combiner contribution gives one fresh challenge per combiner evaluation, as security-model §8 argues. The measurements show no advantage beyond that. **[argued]** This is evidence about one strategy, not a proof that no better one exists. Theorem A_2 is the proof-side statement for V0.
+
+**R3. Zero residue.** V0, game L_2. The adversary knows `x_2` and does not use `x_1`.
+- Method: grind messages until `c_1 = 0`. Then `s_1 = k_1` satisfies component 1.
+- Cost: `M / |φ_1^{-1}(0)|`.
+  - That is about `n_1 = 65521` in the toy suite, as measured.
+  - It is `2^255` in the real suite, where `φ_1^{-1}(0) = {0, n_1}` (`test_real_zero_residue_set`).
+- **A toy forgery alone disproves nothing.** Its value is to show why VZREJ and V0 differ only by a term of order `μ_1/M` per combiner evaluation (§5).
+
+**R4. Attacks that were considered and not found.** These are heuristic estimates in the random-oracle model. No reproducible search was run. **[argued, heuristic]**
+- **Key substitution under V0.** Fix an honest `σ = (s_1, s_2, e)` on `(ctx, m)`. A different key pair under which `σ` verifies needs a new combiner input `X' ≠ X` with `H_c(X') = e`. That has probability at most `t/M` over `t` evaluations.
+- **Companion-key reuse under VNOKEY and VSRC (game K_j).** The adversary knows `x_j`, has a fixed honest `σ` on a queried message, and wants acceptance under `P_j* ≠ P_j`. `R'_i` and `c_i` are fixed by `σ`, so acceptance needs one of two things:
+  - an inner digest `h_j* = h_j` for a signer-chosen target, which is a second preimage;
+  - a different combiner input with the fixed output `e`.
+
+  Both have probability at most `t/M` per target, so `Q_S·t/M` over `Q_S` signatures. The adversary cannot turn this into a birthday attack: the target digest contains the signer's fresh `R_j`, which the adversary does not control. The proof term `q_j(q_j − 1)/(2M)` of §5 is a convenient upper bound for it, not an attack cost.
+- **Cross-role reuse under a shared hash (VSHARED, VSRC).** Every value the honest signer computes with `h` is computable by anyone from public data. The signer's inner evaluations use `R_i`, which can be reconstructed from the signature. So sharing one oracle gives the adversary no value it could not query itself. The overlap matters to the proof (R7, §6), where it costs one `2/M` term. No strategy exploiting it was found.
+- **Cross-suite reuse.** The signature lengths differ, so it is rejected at step 1.
+
+**R5. Residue comparison (VRESCMP; a separation in the toy suite only).**
+- In the toy suite, VRESCMP accepts `σ` with `e` replaced by any other 32-byte value with the same residues, that is, `e + k·n_1 n_2`. That is a second signature on the same message, so SUF fails. This is measured on a fixture (`test_residue_partners_toy_rescmp`) and in the vector `toy-hashed-e-partner-minus-n1n2`.
+- In the real suite the joint map `e ↦ (c_1, c_2)` is injective, because `c_2 = int(e)` (`DCS.real_second_reduction_identity`, **[proved]** (RESULTS.md); `test_residue_partners_real_none`). So VRESCMP accepts exactly what V0 accepts.
+- The separation does **not** survive real parameters. **[argued]** Byte comparison (SPEC §7 step 6) avoids the question.
+
+**R6. Scalar aliases (VNORANGE; SUF, real suite, zero cost).**
+- Variant VNORANGE, game SUF-CMA (and every SUF version of §2). The adversary needs one signing reply and no key.
+- Method: given `σ = (s_1, s_2, e)`, output `(s_1, s_2 + k·n_2, e)` for any `k ≥ 1` with `s_2 + k·n_2 < 2^528`. Verify reduces `s_2` mod `n_2`, reconstructs the same `R'_2`, and accepts.
+- Count: `⌊(2^528 − 1 − s_2)/n_2⌋` aliases. That is 127 or 128 for every `s_2 < n_2`, because `2^528/n_2` is just above 128 (`test_alias_count_bounds`). There is also an `s_1` alias exactly when `s_1 < 2^256 − n_1`, which has probability about `2^{−127.6}` for an honest signature.
+- **This attack survives real parameters** and costs nothing beyond one signature (`test_scalar_aliases_norange_only`: 127 aliases accepted by VNORANGE, all rejected by V0).
+- It is not an EUF break. Every VNORANGE-accepted signature reduces, scalar by scalar, to a V0-accepted signature on the same message and keys (§5).
+- **Relevance to the post.** The post does not state range checks. VSRC adopts v0.1's checks (normalization (e)). An implementation of the post that range-checked the 32-byte secp256k1 scalar, as BIP340 does, but left the 66-byte P-521 scalar unchecked would have this malleability on component 2. **[argued]** SPEC v0.1 step 2 excludes it.
+
+**R7. Role overlap under a shared hash (VSHARED, VSRC; a structural fact, not a forgery).**
+- **VSRC, real suite: the roles are disjoint.** Combiner inputs are exactly 64 bytes. Inner inputs are at least 66 bytes (component 1) and at least 134 bytes (component 2) (`test_src_real_roles_disjoint`). So programming `h` at a combiner point never fixes an inner value.
+- **VSRC, toy suite: the roles overlap.** An honest signing transcript's combiner input `e_1 ‖ e_2` is also a well-formed component-1 inner input with `|m| = 60`. This is exhibited in `test_src_toy_roles_overlap`.
+- **VSHARED, real suite: the roles overlap.** Combiner inputs are exactly `33 + 67 + 64 = 164` bytes, inner-1 inputs are `78 + L` bytes and inner-2 inputs `146 + L`, with `L = |ctx| + |m|`.
+  - `attacks.shared_overlap_real` builds an explicit 164-byte string that parses both as an inner-1 input (with `|ctx| = 40`, `|m| = 46`) and as a combiner input. Its slot-2 key field is a valid P-521 encoding (`test_shared_real_roles_overlap`). The search took 60 secp256k1 candidates and one context tweak.
+  - So SPEC v0.1's keyed 164-byte combiner input, under a shared untagged hash, loses the length separation that VSRC's 64-byte combiner happens to have.
+- **Consequence.** No attack exploiting the overlap was found (R4). The proof cannot use the disjoint-role shortcut for VSHARED or toy VSRC, and §6 replaces it.
+
+## 5. Transfer map
+
+Bounds are relative to the V0 theorems (security-proof §4–§5): `δ_i` with `q_i, q_j, q_c`, selector slots `q_F`, and fork term `μ_i/M`, where `μ_1 = 2` and `μ_2 = 1` in the real suite. Every entry below is **[argued]**.
+
+| Variant | A_i (L_j) | B_i (K_j) | C_i (B_j, relative to O-7) | SUF (all three games) |
+|---|---|---|---|---|
+| V0 | proved | proved (PR #16) | proved relative to `DL_i^{DL-O_j}` (PR #17; O-7 open) | §3: `+ q_j(q_j−1)/(2M)`; Stage 7.5 |
+| VZREJ | `+ 2q_c/M` (note 1) | same | same | as V0, plus note 1 |
+| VRED | fork term `2/M` for both `i`; `Unq ≤ 2/M` (note 2) | same | same | as V0, plus note 2 |
+| VTRUNC(b) | fork term `⌈2^b/n_i⌉/2^b` (note 3) | same | same | as V0, plus note 3; R1 matches |
+| VNOKEY | unchanged | `+ q_j(q_j−1)/(2M)` (note 4) | as B_i | as V0 (the same term) |
+| VSHARED | one table, `+ 2/M` (§6) | one table, `+ 2/M` (§6) | one table, `+ 2/M` (§6) | one table, `+ 2/M` (§6) |
+| VSRC, real | one table; roles disjoint (R7), so no `2/M` | one table `+ q_h(q_h−1)/(2M)` (notes 4, 5) | as B_i | as B_i |
+| VSRC, toy | one table, `+ 2/M` (§6) | as real, `+ 2/M` | as real, `+ 2/M` | as real, `+ 2/M` |
+| VNORANGE | exact (note 6) | exact | exact | **fails** (R6) |
+| VRESCMP | real: equals V0. Toy: not analysed | real: equals V0 | real: equals V0 | real: as V0. Toy: **fails** (R5) |
+
+**Note 1 (VZREJ).** Couple VZREJ and V0 on a common oracle. The games differ only if some fresh `H_c` output lands in `{0, n_1}`, the raw outputs with a zero residue in the real suite. Any such output is a fresh uniform value, so the bound covers adaptively chosen signing messages that revisit exposed points. In the toy suite the set is larger, and the term is `q_c·|{e : c_1 = 0 ∨ c_2 = 0}|/M`. VZREJ and V0 are equivalent up to that term. The same coupling applies in every game.
+
+**Note 2 (VRED).**
+- The simulator samples a uniform **raw** output `u ← {0,1}^256`, transmits `e = u mod n_1` and programs `H_c(X) := u`.
+- The composed residue maps `φ_i(u) = (int(u) mod n_1) mod n_i` have maximum fiber 2 **for both** `i`, so the fork term is `2/M` in A_1 and in A_2.
+- `Unq ≤ 2/M`.
+- A_2 loses its injectivity, and A_1 gains nothing.
+- VRED signs identically to V0 unless `int(H_c) ≥ n_1`, which has probability about `2^{−127.7}` per point. Moving the reduction into the challenge does not remove the residue issue.
+
+**Note 3 (VTRUNC(b)).**
+- The simulator samples a uniform raw `u`, transmits `c = ⌊u/2^{256−b}⌋` and programs `H_c(X) := u`, so `H_c` answers stay full-width.
+- Lemma F is applied to `ψ_i(u) = ⌊u/2^{256−b}⌋ mod n_i`. Its maximum fiber is `μ_i^{(b)} = 2^{256−b}·⌈2^b/n_i⌉`. That is `2^{−b}` per fork when `2^b ≤ n_i`. For `b = 256`, VTRUNC is V0.
+- The programming-conflict term stays `q_c/M`, and `Unq ≤ μ_i^{(b)}/M`.
+- R1 and R2 show matching `2^b`-trial strategies, so the bound is tight in `b` up to constants.
+
+**Note 4 (keyless combiner).**
+- In K_j, Lemma B's first case (`P_j* ≠ P_j` makes `X*` fresh) fails. `X* = h_1* ‖ h_2*` can equal a programmed point if `h_j* = h_j` for inputs that differ in the key field, which is an `H_j` collision.
+- Charging `q_j(q_j − 1)/(2M)` restores the lemma. The `Q_S·q_j/M` second-preimage bound of R4 also suffices.
+- L_j is unaffected, because its forgery keys are the honest ones. B_j adds nothing, because DL-O_j answers are independent of `h`.
+- Since the B_i proof's case split uses the slot-`j` field of the combiner input (`Encoding.combineInput_injective`), its Lean form would need a new case under VNOKEY.
+
+**Note 5 (VSRC).** Combine §6 (one table), note 4 (no key binding) and VSRC's encoding.
+- The encoding is injective. Every field before `m` has a fixed width, so distinct `(R_i, P_i, m)` give distinct inner inputs, and the 64-byte combiner input determines `(e_1, e_2)`.
+- `ctx` is empty by definition, so VSRC has no context binding. That is a property of the variant, not a forgery.
+- No separation from V0 was found in any game.
+
+**Note 6 (VNORANGE).** The map `(s_1, s_2, e) ↦ (s_1 mod n_1, s_2 mod n_2, e)` sends every VNORANGE-accepted signature to a V0-accepted signature on the same keys and message. It preserves message freshness and the K_j predicate. So every EUF-type bound for V0 holds for VNORANGE with no loss, and only SUF fails.
+
+**Out of scope: an other-scheme output as the challenge.** Delving post 2 ([post-9954](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/2)), retracted by its author, uses a hash of the SHRINCS signature as the P-521 challenge.
+- Post 3 ([post-9961](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/3)) calls it a reinvention of Birds-of-Prey 2.
+- Post 4 ([post-9962](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/4)) agrees that its assumption (an information-theoretic commitment to `e`) is strong.
+
+That is a **different construction**. In every variant above, each component's contribution to the combiner is a hash of that component's own transcript, never another scheme's output. None of the theorems or transfers here apply to it, and it is not analysed.
+
+## 6. One hash table: the transfer for VSHARED and VSRC
+
+The V0 reduction (security-proof §4.1) keeps three tables and assigns selector indices only to fresh `H_c` definitions. Under one shared `h`, a string can be defined in one role and used in another (R7). The argument below replaces the three tables by one. **[argued]**
+
+**Setting.** One lazily sampled table `T` for `h`. Every definition gets the next index in one sequence: an adversary query, an evaluation inside Sign, a point programmed by the simulated Sign, or an evaluation by the final Verify. `q_h` is the total number of definitions, and the selector has `q_h + 1` slots.
+
+**Simulation.** The simulated Sign is security-proof §4.2's, with these steps:
+1. Sample `u` and `s_i`, and set `R_i = s_i G_i − φ_i(u) P_i`.
+2. Sign component `j` honestly with the leaked `x_j`.
+3. Evaluate both inner inputs through `T`.
+4. Program `T(X) := u`, aborting if `X` is already defined.
+
+A programmed value is uniform and independent of everything else, which is the distribution of an honest evaluation. So a programmed point used later in another role (as an inner input) is still correctly distributed. The abort event needs either:
+- the inner input for `R_i` to be already defined, at most `q_h/(n_i − 1)`, since `R_i` is uniform on `𝔾_i \ {O}` up to the `1/n_i` term;
+- or the fresh digest `h_i` to put `X` among the defined points, at most `q_h/M`.
+
+So `bad_sim ≤ Q_S(1/n_i + q_h/(n_i − 1) + q_h/M)`, which is security-proof §4.2's form with `q_i, q_c` replaced by `q_h`.
+
+**Selection.** Select the index at which the forgery's combiner input `X*` was first defined. There are three cases.
+- **(a) `X*` was programmed by Sign.** In L_j and EUF-CMA this is security-proof §4.3's no-programmed-forgery lemma. In K_j and B_j, which share K_j's win predicate (a changed companion key wins even on a signed message), it is Lemma B (security-proof §5.2). For a keyless combiner, Lemma B's first case needs note 4's companion-collision term.
+- **(b) `X*` was first defined by an evaluation inside the final Verify.** With one table there are two ways this can happen.
+  - The final combiner evaluation defines `X*`. That is V0's `Unq` event, bounded by `μ_i/M`.
+  - New with a shared table: an earlier **inner** evaluation of the final Verify has input `Y_k* = X*`. Its fresh output `h(Y_k*)` lands in `X*` at the digest offset `k`. But `Y_k*` was fixed before that output was sampled, so the output must equal bytes that are already fixed. Each of the two inner evaluations does so with probability `1/M`.
+
+  So `Unq ≤ μ_i/M + 2/M` under one table. Codex review found this case (2026-12-11). With fixed `Y_1 = X*` and independent inner outputs, the acceptance probability of such an output is `1/M + (1 − 1/M)/M²`, which exceeds V0's `1/M` when `μ_2 = 1`. The extra term is therefore needed, and `2/M` covers it.
+- **(c) Otherwise.** `X*` was first defined by an adversary query or by an honest evaluation inside Sign or Verify. Its value is an unprogrammed lazy sample, and the replay fork resamples it and everything after it.
+
+  If that index lies inside a Sign call, the call's later steps are recomputed in the second run. They depend on the new value only through `T`, and the simulation is perfect in both runs. That is all the general forking lemma needs.
+
+**Fixing and extraction.** Both runs share the prefix before the fork index, so `X*`, its digest fields and its key fields are the same strings in both runs. For the surviving component's inner input `Y_i*` there are three cases.
+- `Y_i*` was first defined before the fork index. Its value is then shared by both runs, and `¬Coll` makes it the unique preimage of `h_i*`.
+- `Y_i*` was first defined after the fork index. That is `Late_i`, bounded by `q_h²/M` as before.
+- `Y_i* = X*`. Then `h(Y_i*)` is the forked value, which differs between the runs, while `X*` contains the fixed bytes `h_i*`. So the forgery cannot verify in both runs, and the case contributes nothing to `frk`.
+
+Extraction then proceeds as in security-proof §4.4: same `R_i*`, two residues `φ_i(u) ≠ φ_i(u')` by Lemma F with the same `μ_i`, and `DCS.extract_secret`.
+
+**Result.** Theorems A_i, B_i and C_i transfer to VSHARED with `q_i, q_j, q_c` replaced by `q_h`, `q_F = q_h + 1`, the same `μ_i`, and an extra `2/M` in `Unq`. They transfer to VSRC in both suites in the same way, adding note 4's term in K_j and B_j. SUF transfers with §3's term in `q_h`. **[argued]** In the toy suite this closes the item that the previous draft left [open], though toy parameters carry no security.
+
+**Not covered.** Domain separation from other protocols that also use plain SHA-256 is outside these games. **[open]**, and out of scope. SPEC v0.1's tags provide it, and VSRC and VSHARED drop them.
+
+## 7. What this shows and what it does not
+
+- **For the post-1 construction (as VSRC):** no structural attack in EUF-CMA, L_j, K_j, B_j or their SUF versions; argued transfers of all V0 theorems with symbolic losses; and the generic `t/2^256` strategy (R1) as the only cost-matching attack found.
+  - It does not show that no better attack exists.
+  - It does not cover other readings of the post's encoding, or VSRC without range checks (R6).
+  - It does not cover the post's later proposals (posts 2–4), as stated under the out-of-scope paragraph in §5.
+- **For SPEC v0.1:** an argued SUF proposition with a named single extra term, and measured absence of bit-flip, scalar-alias and residue-alias acceptance on the real suite. Mechanization is Stage 7.5.
+- **Attacks that survive real parameters:** only on VTRUNC(b) (`2^b`, EUF) and VNORANGE (zero cost, SUF only). Both are deliberate weakenings.
+- No concrete security level is claimed for any variant (charter).
+
+## 8. Reproduction
+
+From the repository root:
+
+```bash
+python3 -I -m unittest discover -s reference -p 'test_*.py'   # 64 tests
+python3 -I reference/attacks.py --scaling --seeds 32           # the §4 table, about 20 s
+```
+
+Last run 2026-12-11, Python 3.14.8, OpenSSL 3.6.5: 64 tests passed and none were skipped, in 17 s.

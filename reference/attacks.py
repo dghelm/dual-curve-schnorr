@@ -1,4 +1,4 @@
-"""Milestone 7.6 attack experiments (TEST-ONLY). See docs/security-proof.md §7.
+"""Milestone 7.6 attack experiments (TEST-ONLY). See docs/attacks-and-variants.md §4.
 
 Each function names its variant, game and adversary capabilities, and returns
 the number of hash-trial iterations it used, so scaling can be measured.
@@ -6,18 +6,29 @@ Seeds are explicit; there is no ambient randomness.
 
   challenge_guess_forgery     VTRUNC(b), EUF-CMA, no key, no signing queries.
                               Real curves. About 2^b trials (geometric
-                              approximation; docs/security-proof.md R1).
+                              approximation; docs/attacks-and-variants.md R1).
   companion_grinding_forgery  VTRUNC(b), game L_1 (secp256k1 key x_1 leaked),
                               grinding through k_1 only: the broken component's
                               contribution, message fixed. About 2^b trials
-                              (geometric approximation; docs/security-proof.md R2).
+                              (geometric approximation; docs/attacks-and-variants.md R2).
   zero_residue_forgery        V0 (SPEC v0.1), game L_2 (P-521 key x_2 leaked),
                               forges component 1 without x_1 once c_1 = 0.
                               Expected trials M / |{e : c_1 = 0}|: about n_1
                               in the toy suite and 2^255 in the real suite.
 
+  scalar_aliases              VNORANGE, SUF-CMA, one signing query, real curves.
+                              Every signature has about 127 accepted aliases
+                              s_2 + k n_2; zero cost (R6).
+  residue_partners            VRESCMP, SUF-CMA: other 32-byte challenges with the
+                              same residues. None in the real suite (R5).
+  bit_flip_scan               V0: one flipped bit per byte position (130 of the
+                              1,040 single-bit changes) is rejected (§3).
+  shared_overlap_real         VSHARED, real suite: a 164-byte string that is both
+                              a well-formed inner-1 input and a well-formed
+                              combiner input (R7, a structural fact, not a forgery).
+
 Run `python3 -I reference/attacks.py --scaling` for the scaling table quoted
-in docs/security-proof.md.
+in docs/attacks-and-variants.md.
 """
 
 from __future__ import annotations
@@ -105,6 +116,77 @@ def zero_residue_forgery(suite, P1b, x2, seed, max_trials=1 << 22):
                    + ((k2 + c2 * x2) % g2.n).to_bytes(g2.scalar_width, "big") + e)
             return msg, sig, t
     return None, None, max_trials
+
+
+def scalar_aliases(suite, sig):
+    """VNORANGE: other fixed-width encodings s_i + k n_i of the same response scalars."""
+    g1, g2 = suite.g1, suite.g2
+    s1, s2, e = dcs.split_sig(suite, sig)
+    out = []
+    for i, (s, g) in enumerate(((s1, g1), (s2, g2)), 1):
+        k = 1
+        while s + k * g.n < 256 ** g.scalar_width:
+            t = s + k * g.n
+            if i == 1:
+                out.append(t.to_bytes(g1.scalar_width, "big") + s2.to_bytes(g2.scalar_width, "big") + e)
+            else:
+                out.append(s1.to_bytes(g1.scalar_width, "big") + t.to_bytes(g2.scalar_width, "big") + e)
+            k += 1
+    return out
+
+
+def residue_partners(suite, e: bytes, limit=8):
+    """32-byte strings e' != e with the same (c_1, c_2) as e. The joint residue map
+    is periodic with period lcm(n_1, n_2) = n_1 n_2 (distinct primes)."""
+    period = suite.g1.n * suite.g2.n
+    c = int.from_bytes(e, "big")
+    out = []
+    start = c % period
+    for v in range(start, 2 ** 256, period):
+        if v != c:
+            out.append(v.to_bytes(32, "big"))
+            if len(out) >= limit:
+                break
+    return out
+
+
+def bit_flip_scan(suite, P1b, P2b, ctx, msg, sig, verifier):
+    """Flip one bit in each byte position (bit b % 8 of byte b). Return the
+    positions whose flipped signature is accepted (expected: none)."""
+    accepted = []
+    for pos in range(len(sig)):
+        bad = bytearray(sig)
+        bad[pos] ^= 1 << (pos % 8)
+        if verifier(suite, P1b, P2b, ctx, msg, bytes(bad)) == dcs.ACCEPT:
+            accepted.append(pos)
+    return accepted
+
+
+def shared_overlap_real(max_k=1 << 12, max_tweak=1 << 12):
+    """Return a 164-byte string X with two parses (real suite, VSHARED):
+      inner 1:  ser_1 R_1 (33) || ser_1 Q (33) || len ctx (4) || ctx || len m (8) || m,
+                with |ctx| = 40 and |m| = 46;
+      combiner: ser_1 R_1 (33) || ser_2 P_2 (67) || h_1 (32) || h_2 (32).
+    The combiner's ser_2 P_2 is ser_1 Q || 00000028 || ctx[0:30]. It is a point
+    encoding only if Q's x-coordinate starts with 0x00 or 0x01 (so x < p_2) and
+    the 66-byte x lifts on P-521; ctx[0:30] is ground for the second condition.
+    """
+    g1, g2 = dcs.SECP256K1, dcs.P521
+    R1 = g1.ser(g1.mul(7, g1.G))
+    for k in range(1, max_k):
+        Qb = g1.ser(g1.mul(k, g1.G))
+        if Qb[1] > 1:
+            continue
+        for t in range(max_tweak):
+            ctx = t.to_bytes(30, "big") + bytes(10)
+            p2 = Qb + (40).to_bytes(4, "big") + ctx[:30]
+            if g2.deser(p2) is None:
+                continue
+            m = bytes(46)
+            X = R1 + Qb + (40).to_bytes(4, "big") + ctx + (46).to_bytes(8, "big") + m
+            assert len(X) == 164 and X[33:100] == p2
+            return {"X": X, "R1": R1, "Q": Qb, "ctx": ctx, "msg": m, "P2": p2, "k": k, "tweak": t}
+    return None
 
 
 def scaling_table(seeds=32):
