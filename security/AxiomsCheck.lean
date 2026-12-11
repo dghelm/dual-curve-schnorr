@@ -109,3 +109,19 @@ end SecurityAudit
 #print axioms DualCurveSecurity.SecondReduction.theorem_A₂_queries
 #print axioms DualCurveSecurity.SecondReduction.theorem_A₂_zero_queries
 #print axioms DualCurveSecurity.SecondReduction.theorem_A₂_with_budget
+
+#print axioms DualCurveSecurity.Suite.extractFirst_secret
+#print axioms DualCurveSecurity.FirstReduction.main_pathCfReachable
+#print axioms DualCurveSecurity.FirstReduction.fork_extract_secret
+#print axioms DualCurveSecurity.FirstReduction.solver_bound
+#print axioms DualCurveSecurity.FirstManaged.inner_commute
+#print axioms DualCurveSecurity.FirstReduction.fixed_game_honest
+#print axioms DualCurveSecurity.FirstReduction.leaked_eq_honest
+#print axioms DualCurveSecurity.FirstReduction.main_failure_bound
+#print axioms DualCurveSecurity.FirstReduction.main_collision_bound
+#print axioms DualCurveSecurity.FirstReduction.main_late_bound
+#print axioms DualCurveSecurity.FirstReduction.leaked_le_selection
+#print axioms DualCurveSecurity.FirstReduction.theorem_A₁
+#print axioms DualCurveSecurity.FirstReduction.theorem_A₁_queries
+#print axioms DualCurveSecurity.FirstReduction.theorem_A₁_zero_queries
+#print axioms DualCurveSecurity.FirstReduction.theorem_A₁_with_budget

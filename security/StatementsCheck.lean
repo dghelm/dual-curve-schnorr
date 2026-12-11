@@ -143,3 +143,39 @@ example (sig : DCS.Signature DualCurveSecurity.F₁ DualCurveSecurity.F₂) :
     DCS.decodeSignature DCS.RealEnvelope.codec₁ DCS.RealEnvelope.codec₂
       (DCS.encodeSignature DCS.RealEnvelope.codec₁ DCS.RealEnvelope.codec₂ sig) = .ok sig :=
   DualCurveSecurity.Encoding.envelope_roundtrip sig
+
+
+section Stage72First
+set_option linter.concreteInstances false
+open DCS DualCurveSecurity OracleComp ENNReal
+open DualCurveSecurity.FirstReduction
+variable [Fact (Nat.Prime RealEnvelope.n₁)] [Fact (Nat.Prime RealEnvelope.n₂)]
+variable {A₁ A₂ : Type} [AddCommGroup A₁] [AddCommGroup A₂]
+  [Module F₁ A₁] [Module F₂ A₂] [DecidableEq A₁] [DecidableEq A₂]
+
+example (P : Suite A₁ A₂)
+    (adv : Suite.LeakedAdversary (A₁ := A₁) (A₂ := A₂) .first) (qa₁ qaC qs : Nat)
+    (hpos : 0 < qaC)
+    (ha₁ : ∀ pk x, IsQueryBoundP (adv.main pk x) firstQuery qa₁)
+    (haC : ∀ pk x, IsQueryBoundP (adv.main pk x) combineQuery qaC)
+    (hs : ∀ pk x, IsQueryBoundP (adv.main pk x) signQuery qs) :
+    let a := Suite.advantage (P.leakedExperiment .first adv) - error₁ qa₁ qaC qs
+    a * (a / (qaC : ℝ≥0∞) - 2/(2^256 : ℝ≥0∞)) ≤
+      Pr{let b ← P.dlExperiment .first (solver P adv (qaC-1))}[b = true] :=
+  theorem_A₁_queries P adv qa₁ qaC qs hpos ha₁ haC hs
+
+example (P : Suite A₁ A₂)
+    (adv : Suite.LeakedAdversary (A₁ := A₁) (A₂ := A₂) .first) (qa₁ qs : Nat)
+    (ha₁ : ∀ pk x, IsQueryBoundP (adv.main pk x) firstQuery qa₁)
+    (haC : ∀ pk x, IsQueryBoundP (adv.main pk x) combineQuery 0)
+    (hs : ∀ pk x, IsQueryBoundP (adv.main pk x) signQuery qs) :
+    Suite.advantage (P.leakedExperiment .first adv) ≤ error₁ qa₁ 0 qs :=
+  theorem_A₁_zero_queries P adv qa₁ qs ha₁ haC hs
+
+example (P : Suite A₁ A₂)
+    (adv : Suite.LeakedAdversary (A₁ := A₁) (A₂ := A₂) .first) (y : A₁) (qb N : Nat)
+    (hN : ∀ pk x, IsQueryBoundP (adv.main pk x) (fun _ => True) N) :
+    IsQueryBoundP (solver P adv qb y) (fun _ => True) (2*(7*N+6)) :=
+  solver_budget P adv y qb N hN
+
+end Stage72First

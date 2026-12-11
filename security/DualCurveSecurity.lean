@@ -11,7 +11,9 @@ public import DualCurveSecurity.FullDomination
 public import DualCurveSecurity.FailureAccumulation
 
 public import DualCurveSecurity.SecondCorollaries
+public import DualCurveSecurity.First.Corollaries
 
-/-! Stage 7.2: the SPEC v0.1 L₁ game reduces to ordinary P-521 DL with
-explicit simulation/fixing error and contextual replay. See STAGE72.md for
+/-! Stage 7.2: the SPEC v0.1 L₁ and L₂ games reduce to ordinary surviving
+DL with explicit simulation/fixing error and contextual replay. See STAGE72.md
+and STAGE72-A1.md for
 hypotheses, the resource account, review and integration evidence. -/
