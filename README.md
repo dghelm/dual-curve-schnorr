@@ -22,13 +22,15 @@ while discrete log is hard in **either** curve.
 
 Each case is proved for both ordinary unforgeability (EUF-CMA) and strong unforgeability (SUF-CMA), and in both directions (secp256k1 or P-521 surviving). The losses have the usual forking-lemma shape. The simulation error has small terms of order (queries)²/2²⁵⁶ from the 256-bit inner hashes and the shared 32-byte challenge. In the secp256k1 direction the fork term's 1/2²⁵⁶ becomes 2/2²⁵⁶, because two 256-bit challenges can share a secp256k1 residue. The order primalities are kernel-checked as well. See [RESULTS](RESULTS.md#milestone-7-progress) for exact statements and audits.
 
+The same six games are also kernel-checked for two variants: **VSRC**, the construction exactly as post 1 writes it, and **VFLAT**, the single flat hash suggested in [post 5](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5). VFLAT's loss has no inner-digest birthday terms.
+
 **Compared with a single Schnorr signature** ([concrete bounds](docs/concrete-bounds.md); symbolic bounds at hypothetical budgets, not a bit-security claim):
 - **secp256k1 surviving:** the dominant forking term is the same as for BIP340 at every budget examined. The extra dual-curve terms are far below it.
 - **P-521 surviving:** at 2⁶⁴ hash queries the bound is about 2⁻¹²⁷, against about 2⁻¹⁶³·⁵ for P-521 Schnorr. The gap comes from collision terms on the 256-bit inner digests, not from the challenge length. Whether a real attack achieves them is [open].
 
 **What is not settled.**
 - **O-7, needed only for C.** A and B reduce to ordinary DL. The broken-curve case C needs DL in the surviving curve to stay hard even with a free DL oracle for the other curve. A written generic-group argument supports this **[argued]** ([§9.2](docs/security-proof.md#92-justification)), and Lean checks its generic-model core ([O7-FEASIBILITY](security/O7-FEASIBILITY.md)). The argument rests on the two groups being independent; their distinct prime orders also mean no nontrivial homomorphism links them. The real risk it leaves open is a *correlated* break: an attack that, by exploiting curve representations, breaks both curves at once. It is an assumption about the real curves, not a theorem here.
-- **The post's literal construction.** The construction as post 1 writes it (one untagged hash and no keys in the combiner, frozen here as VSRC) is now kernel-checked in all six games, EUF and SUF, both directions, with one shared-oracle birthday term ([RESULTS](RESULTS.md#milestone-7-progress)). Its broken-curve case rests on O-7, as for SPEC v0.1. The flat-hash variant VFLAT from post 5 is covered only by a written argument **[argued]**.
+- **The post's literal construction.** The construction as post 1 writes it (one untagged hash and no keys in the combiner, frozen here as VSRC) is now kernel-checked in all six games, EUF and SUF, both directions, with one shared-oracle birthday term ([RESULTS](RESULTS.md#milestone-7-progress)). Its broken-curve case rests on O-7, as for SPEC v0.1. The flat-hash variant VFLAT from post 5 (one hash over both commitments, both keys and the message) is also kernel-checked in all six games. Its loss has no inner-digest birthday terms, and with P-521 surviving it matches single P-521 Schnorr ([RESULTS](RESULTS.md#milestone-7-progress)). The source author expects the two forms to be equivalent and nests for readability ([post 6](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/6)). The proved bounds differ, but no attack exploits the difference.
 - **Scope.** The proofs do not cover real curve arithmetic in Lean, concrete bit security, implementation properties, or quantum attackers. Both curves fall to a quantum computer.
 
 **Research artifact: not for production use and not quantum-safe.** This is an
@@ -52,8 +54,8 @@ inventories their hypotheses.
 | **Proved** | Honest correctness, codec round trips/canonical acceptance, byte/algebraic correspondence and special-soundness extraction over abstract interfaces. Extraction requires externally supplied challenges with nonzero residue differences. | [Kernel-checked statements](RESULTS.md#kernel-checked-statements) |
 | **Proved, security reductions** | For either surviving group, the leaked-key and attacker-chosen companion-key games reduce to ordinary DLᵢ, for both EUF-CMA and SUF-CMA. The broken-group games, including SUF-B, reduce to DL_i relative to the companion-DL oracle (O-7, [open]). The bounds use abstract groups and classical random oracles. Lean checks the game adapter, residue-aware fork and scalar-order primalities. | [Bounds and audits](RESULTS.md#milestone-7-progress), [SUF statements](security/DualCurveSecurity/Strong/REPORT.md) |
 | **Tested** | Independent Python real-curve/toy vectors, known answers and expected rejections; Lean toy execution and real-suite envelope/codec/reduction checks. Runtime checks are separate from theorems. | [Executed checks](RESULTS.md#executed-checks), [reference](reference/README.md) |
-| **Argued** | The Stage 7.6 study found no break of the frozen post-1 variant VSRC among the strategies examined. Its transfer of the SPEC bounds to VSRC is a written argument. | [Attacks and variants](docs/attacks-and-variants.md) |
-| **Open** | Assumption O-7 for the real curves; a Lean proof for the flat variant VFLAT; real-curve arithmetic and concrete bit security; SPEC's open encoding decisions. | [SPEC §9](SPEC.md#9-open-decisions), [O-7](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs) |
+| **Argued** | The Stage 7.6 study found no break of the frozen post-1 variant VSRC among the strategies examined. Its written transfer of the SPEC bounds to VSRC and VFLAT has since been replaced by Lean theorems for the real suite; the toy suite and VFLATSRC remain argued. | [Attacks and variants](docs/attacks-and-variants.md) |
+| **Open** | Assumption O-7 for the real curves; whether the nested form's extra birthday terms (absent for the flat variant VFLAT) reflect any real attack; real-curve arithmetic and concrete bit security; SPEC's open encoding decisions. | [SPEC §9](SPEC.md#9-open-decisions), [O-7](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs) |
 
 The Lean model uses abstract groups as field modules; it does not encode prime
 order or implement real secp256k1/P-521 arithmetic. Real curve arithmetic exists
@@ -85,7 +87,8 @@ Updated through Stage 7.6. The checked Lean results below apply to the abstract 
 - [x] **Lean: SUF-CMA (Stage 7.5)** for all six cases, with one extra companion-collision term. [SUF bounds](security/DualCurveSecurity/Strong/REPORT.md)
 - [x] **Attacks and variants (Stage 7.6) [argued].** No break of the literal post-1 variant VSRC was found among the strategies examined; real-parameter attacks were found only on deliberately weakened variants. [Variant study](docs/attacks-and-variants.md)
 - [x] Concrete numbers: the proved bounds at example query budgets, compared with plain Schnorr/BIP340. [Concrete bounds](docs/concrete-bounds.md)
-- [x] **Flat challenge (VFLAT), from post 5 [argued].** Hashing everything once instead of nesting `e = h(e₁, e₂)` transfers every theorem and removes the inner-digest terms; with P-521 surviving its bound matches single P-521 Schnorr. [Variant study §9](docs/attacks-and-variants.md#9-the-flat-challenge-vflat-post-5)
+- [x] **Flat challenge (VFLAT), from post 5, first argued.** Hashing everything once instead of nesting `e = h(e₁, e₂)` transfers every theorem and removes the inner-digest terms; with P-521 surviving its bound matches single P-521 Schnorr. [Variant study §9](docs/attacks-and-variants.md#9-the-flat-challenge-vflat-post-5)
+- [x] **Lean: VFLAT in all six games** (A, B, C and SUF, both directions). C and SUF-B are relative to the companion-DL oracle (O-7). [RESULTS](RESULTS.md#milestone-7-progress), [report](security/DualCurveSecurity/Flat/Reduction/REPORT.md)
 - [x] **Lean: A and B for VSRC**, the post's literal construction with one shared hash. [Report](security/DualCurveSecurity/Source/Reduction/REPORT.md)
 - [x] **Lean: C and SUF for VSRC.** C reduces to DL relative to the companion-DL oracle (O-7). [RESULTS](RESULTS.md#milestone-7-progress)
 - [x] O-7, generic-model evidence for [§9.2](docs/security-proof.md#92-justification): in an independent generic register model, Lean bounds DL in each curve by order (t+1)²/nᵢ even with free companion-DL queries. This does **not** discharge O-7 in the C theorems, whose solvers are not restricted to generic programs. [Feasibility report](security/O7-FEASIBILITY.md)
@@ -150,8 +153,9 @@ on Delving Bitcoin. The later discussion includes
 [Pieter Wuille's assessment](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/3)
 and Dryja's [edited suggestion](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/2)
 and [follow-up](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/4),
-and `AdamISZ`'s [question about the nested challenge](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5)
-(studied as the flat variant VFLAT in [attacks-and-variants §9](docs/attacks-and-variants.md#9-the-flat-challenge-vflat-post-5)).
+`AdamISZ`'s [question about the nested challenge](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5)
+(studied as the flat variant VFLAT in [attacks-and-variants §9](docs/attacks-and-variants.md#9-the-flat-challenge-vflat-post-5)),
+and Dryja's [reply](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/6) giving readability, not security, as the reason for nesting.
 [SPEC §1](SPEC.md#1-source-normalization) records the discussion, its limits and
 this project's deviations. Expert comments are not security proofs or an
 endorsement of this artifact.
