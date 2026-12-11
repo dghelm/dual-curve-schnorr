@@ -31,7 +31,7 @@ inventories their hypotheses.
 | Status | What the evidence supports | Details |
 |---|---|---|
 | **Proved** | Honest correctness, codec round trips/canonical acceptance, byte/algebraic correspondence and special-soundness extraction over abstract interfaces. Extraction requires externally supplied challenges with nonzero residue differences. | [Kernel-checked statements](RESULTS.md#kernel-checked-statements) |
-| **Proved, foundations only** | Security games (EUF-CMA, leaked, adversarial-companion and broken-curve variants) in VCVio's random-oracle framework, an exact adapter to the SPEC v0.1 construction, completeness, sampling lemmas, and deterministic fixing lemmas. No reduction or probability bound is proved yet. | [Stage 7.0](security/REPORT.md), [Stage 7.1](security/STAGE71.md) |
+| **Proved, security groundwork** | Security games (EUF-CMA, leaked, adversarial-companion and broken-curve variants) in VCVio's random-oracle framework, an exact adapter to the SPEC v0.1 construction, and the residue-aware forking lemma (Lemma F) with its exact secp256k1 penalty `2/2^256`. **No unforgeability theorem yet**; see [Progress](#progress). | [Stage 7.1](security/STAGE71.md), [Lemma F](security/DualCurveSecurity/ResidueFork.lean) |
 | **Tested** | Independent Python real-curve/toy vectors, known answers and expected rejections; Lean toy execution and real-suite envelope/codec/reduction checks. Runtime checks are separate from theorems. | [Executed checks](RESULTS.md#executed-checks), [reference](reference/README.md) |
 | **Argued** | Written game definitions, a residue-aware forking argument and a leaked-companion-key reduction; variant/attack experiments on stated inputs. These do not establish the hybrid claim. | [Security model](docs/security-model.md), [written proofs and experiments](docs/security-proof.md) |
 | **Open** | Unforgeability, including the one-curve-broken goal and its assumptions; adequacy of the 32-byte shared challenge. | [SPEC §9](SPEC.md#9-open-decisions), [milestone 7](docs/milestone-7-security-proofs.md) |
@@ -42,6 +42,29 @@ in the test-only, variable-time Python reference. SHA-256 has known-answer tests
 not a refinement proof. Nonce generation, constant-time behavior and concrete
 security guarantees are outside the completed work. Toy groups have trivial
 discrete logarithms and no security.
+
+## Progress
+
+Updated as work merges; last update 2026-12-10. Checked items are on `main` and pass CI.
+
+**Construction and correctness**
+
+- [x] [SPEC v0.1](SPEC.md): candidate 130-byte encoding, with source corrections and open decisions
+- [x] Independent [Python reference](reference/README.md) with real secp256k1/P-521 arithmetic; vectors cross-checked against NIST, SEC 2, BIP340 and OpenSSL
+- [x] Lean: honest correctness, codec round trips, byte/algebraic correspondence, special-soundness extraction
+
+**Unforgeability** ([milestone 7](docs/milestone-7-security-proofs.md), classical random-oracle model)
+
+- [x] Written game definitions, reductions and attack experiments ([security-proof](docs/security-proof.md); argued, not machine-checked). No attack found.
+- [x] When "one curve broken" needs an extra assumption, and why ([§9](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs), argued)
+- [x] Lean: games and exact adapter to SPEC v0.1 (Stage 7.1)
+- [x] Lean: Lemma F, the forking lemma for the non-injective secp256k1 challenge reduction
+- [ ] **Lean: Theorem A₂.** With the secp256k1 key leaked, a forger yields P-521 discrete logs. *In progress, on a working branch:* fork + extraction and every loss term are checked; the game hop and the forgery-selection exclusions remain.
+- [ ] Lean: Theorem A₁, the mirror case (P-521 key leaked ⇒ secp256k1 discrete logs), using Lemma F
+- [ ] Lean: Theorems B₁/B₂ (attacker-chosen companion key)
+- [ ] Lean: the broken-curve oracle game C_i (needs [assumption O-7](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs))
+
+**Out of scope for now:** real curve arithmetic in Lean, a SHA-256 refinement proof, concrete bit security, constant time, nonce generation, and anything quantum.
 
 ## Verify the artifact
 
