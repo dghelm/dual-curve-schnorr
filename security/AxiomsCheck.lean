@@ -11,6 +11,7 @@ import DualCurveSecurity.Source.Reduction.Checks
 import DualCurveSecurity.Source.Strong.Checks
 import DualCurveSecurity.Flat.Checks
 import DualCurveSecurity.Flat.Reduction.Checks
+import DualCurveSecurity.Flat.Strong.Checks
 import Lean.Elab.Command
 import Lean.Compiler.ImplementedByAttr
 import Lean.Compiler.ExternAttr
