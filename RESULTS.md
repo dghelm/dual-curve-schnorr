@@ -1,6 +1,6 @@
 # Results
 
-**As of 2026-12-11, SPEC v0.1.** Milestones 2–5 cover the executable construction, honest correctness, codec correspondence, special soundness and expected-rejection checks. **Lean now checks all six reductions in Stages 7.2–7.4** over abstract groups in the classical random-oracle model. A₁/A₂ handle a leaked companion key and B₁/B₂ allow the attacker to choose the companion verification key. Both families reduce forgery to ordinary discrete log in the surviving group. C₁/C₂ handle a broken companion group and reduce forgery to DL_i relative to the companion-DL oracle (O-7, [open]). [Milestone 7 progress](#milestone-7-progress)
+**As of 2026-12-11, SPEC v0.1.** Milestones 2–5 cover the executable construction, honest correctness, codec correspondence, special soundness and expected-rejection checks. **Lean checks the six EUF-CMA reductions and their six SUF-CMA counterparts in Stages 7.2–7.5** over abstract groups in the classical random-oracle model. A₁/A₂ handle a leaked companion key and B₁/B₂ allow the attacker to choose the companion verification key. Both families reduce forgery to ordinary discrete log in the surviving group. C₁/C₂ and SUF-B handle a broken companion group and reduce forgery to DL_i relative to the companion-DL oracle (O-7, [open]). [Milestone 7 progress](#milestone-7-progress)
 
 The parent re-ran the build, the checks and the tests independently. The lane reports have the details: [Proof/Implementation.md](Proof/Implementation.md) (Lean) and [reference/README.md](reference/README.md) (Python).
 
@@ -106,6 +106,28 @@ From [docs/security-model.md](docs/security-model.md) (draft, every claim labell
 
 Validation used the rebased proof `3c85839` on `9b5cae4` with the umbrella imports in this revision, Lean 4.36.0 and warm caches. From `security/`, with `LEAN_NUM_THREADS=8` and the shared build lock, `lake build DualCurveSecurity SecurityChecks` passed (8,379 jobs including cache hits, 7.35 s) and `lake env lean AxiomsCheck.lean` passed (5.10 s). The root `lake build` passed (6,408 jobs, 3.34 s). The 54 reference tests, both vector checks, the source scan of 217 Lean files and all four scanner tests passed.
 
+**Stage 7.5, strong unforgeability (SUF-CMA), kernel-checked.** Each of L, K and B has two theorem families, with secp256k1 (i = 1) or P-521 (i = 2) surviving. Freshness tests the exact message (including context) and canonical signature bytes against the signing replies. This allows a fresh signature on a previously signed message. K and B also accept a valid forgery under a changed companion key. [Six public statements and certified corollaries](security/DualCurveSecurity/Strong/REPORT.md)
+
+- SUF-L and SUF-K reduce to ordinary DLᵢ. SUF-B reduces to **DL_i relative to the companion-DL oracle (O-7, [open])** and forwards companion-DL queries in both runs.
+- For surviving group i and companion j, the simulation error is `δStrong_i = error_i + q_j(q_j−1)/(2M)`, with `M = 2^256`. Here `error_i` is the EUF simulation error given above. SUF additionally bounds companion-inner Hⱼ queries by `qa_j`. The count `q_j = qa_j + qs + 1` includes signing and final verification. [Lean error definitions](security/DualCurveSecurity/Strong/Errors.lean)
+- For SUF game advantage ε, let `a = (ε − δStrong_i)₊`. With positive adversarial combiner budget `qaC`, solver success is at least `a · (a/qaC − μᵢ/M)₊`. The fork penalties remain `μ₁/M = 2/2^256` and `μ₂/M = 1/2^256`. At zero combiner queries, `ε ≤ δStrong_i`.
+- Each solver uses at most `2(7N+6)` primitive draws if N bounds all adversary queries, including private draws. SUF-B also uses at most `2qO` companion-DL calls if qO bounds the adversary’s service queries. These are pathwise counts, including failed replay branches. Concrete running time and real-curve hardness remain outside the checked statements.
+
+**Central SUF integration audit.** With `DualCurveSecurity.Strong.All` exported by the umbrella, the central audit traversed **3,322 roots and 43,586 type/value dependencies**. Its axiom union was exactly `{propext, Classical.choice, Quot.sound}`. It inventoried 90 runtime attributes. [Central audit](security/AxiomsCheck.lean)
+
+Validation used base `63e7af726c34037af686e1d5c2b31ffcd53788cb` with the umbrella import in this revision, Lean 4.36.0 and cached dependencies. The Lean commands ran serially under the shared lock with `LEAN_NUM_THREADS=8`.
+
+| Directory | Command | Result |
+|---|---|---|
+| `security/` | `lake build DualCurveSecurity SecurityChecks` | Passed, 8,541 jobs including cache hits, 32.30 s |
+| `security/` | `lake env lean AxiomsCheck.lean` | Passed, 5.17 s, same central audit counts |
+| root | `lake build` | Passed, 6,408 jobs including cache hits, 0.94 s |
+| root | `python3 -I -m unittest discover -s reference -p 'test_*.py'` | 64 runtime tests passed |
+| root | `python3 -I reference/gen_vectors.py --check` and `python3 -I Proof/import_vectors.py --check` | Both passed |
+| root | `python3 -I .github/scripts/check_lean_sources.py` and `python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'` | Source scan passed for 298 tracked Lean files, and all four scanner tests passed |
+
+**Stage 7.6, attacks and variants [argued].** The study found no break of VSRC, the frozen post-1 variant with range checks, among the strategies examined. Transfers of the SPEC bounds to VSRC are **[argued]**. The only structural attacks found that survive real parameters are on two weakened variants. VTRUNC(b) admits challenge guessing in about `2^b` trials. VNORANGE admits scalar aliases that break SUF only. [Attacks and variants](docs/attacks-and-variants.md)
+
 **Lemma F, kernel-checked** (PR #7, [ResidueFork.lean](security/DualCurveSecurity/ResidueFork.lean); Codex review approved).
 
 - `le_prEvent_residueFork`: VCVio's contextual fork succeeds with distinct residues with probability at least `acc·(acc/q − μ/M)`, where `μ` bounds the residue fibers.
@@ -143,7 +165,7 @@ The integration was validated on base `9f1fe9faecd046649938f78d413f0a8cc0e27d28`
 
 ## Not done
 
-- Strong-unforgeability reductions and the real-curve hardness assumption O-7.
+- Establishing the real-curve hardness assumption O-7.
 - Real secp256k1/P-521 arithmetic in Lean.
 - A SHA-256 refinement proof.
 - Concrete security, constant time, nonce generation.

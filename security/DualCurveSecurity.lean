@@ -14,7 +14,9 @@ public import DualCurveSecurity.SecondCorollariesCertified
 public import DualCurveSecurity.FirstCorollariesCertified
 public import DualCurveSecurity.Companion.All
 public import DualCurveSecurity.Broken.All
+public import DualCurveSecurity.Strong.All
 
-/-! Stages 7.2–7.4 of SPEC v0.1. The leaked-key and adversarial-companion games
+/-! Stages 7.2–7.5 cover EUF-CMA and SUF-CMA for SPEC v0.1.
+The leaked-key and adversarial-companion games
 reduce to ordinary surviving DL. The broken-group games reduce to DL_i relative
 to the companion-DL oracle (O-7, [open]). -/
