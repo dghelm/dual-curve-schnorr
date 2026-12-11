@@ -15,7 +15,7 @@ Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-10, against [SPEC
 - **[open]** Neither of the above.
 - **[expert claim]** A published statement by a named expert, quoted verbatim with a link to the post (see [sources](sources.md)). It records an opinion and carries no argument or proof here. It never upgrades another label, and nothing in this document depends on it.
 
-**Nothing in this file is [proved] beyond the cited core Lean lemmas.** Every theorem in §4–§5 is **[argued]** until the Proof lane mechanizes it. Runtime experiments (§7) are measurements on specific inputs. They are never proofs.
+**Nothing in this file is [proved] beyond the cited Lean statements.** Theorem A_2 (§4) is mechanized ([proved, pending]). Every other theorem in §4–§5 is **[argued]** until the Proof lane mechanizes it. Runtime experiments (§7) are measurements on specific inputs. They are never proofs.
 
 ## 1. Setting and notation
 
@@ -155,7 +155,7 @@ Adv^{DL_i}(S_A) ≥ acc · (acc/q_F − μ_i/M)        (T2 + T3: fork and extrac
 
 where `acc` is the selection probability of one unforked run of `𝒜_A` (§4.1). Subtraction is truncated at zero, as in VCVio's `ℝ≥0∞` statements.
 
-**A_2** (P-521 survives, Lean `side = .second`) is the case `μ_2 = 1`, where VCVio's fork bound applies without the residue correction. **A_1** (secp256k1 survives, Lean `side = .first`) is the case `μ_1 = 2`, and is the residue-aware extraction case.
+**A_2** (P-521 survives, Lean `side = .second`) is the case `μ_2 = 1`, where VCVio's fork bound applies without the residue correction. **Mechanized: [proved, pending]** as `SecondReduction.theorem_A₂` and its corollaries (§4.0, "Theorem A_2 in Lean"). The group-operation cost account stays [argued]. **A_1** (secp256k1 survives, Lean `side = .first`) is the case `μ_1 = 2`, and is the residue-aware extraction case.
 
 No hardness assumption on `𝔾_j` is used. The theorem needs `𝔾_j`'s algebra, honest independent key generation (N-X), samplers for `F_j^×`, and efficient group operations. In the Lean suite these are the explicit primality, cyclicity, encoding and sampler hypotheses.
 
@@ -164,7 +164,7 @@ No hardness assumption on `𝔾_j` is used. The theorem needs `𝔾_j`'s algebra
 This is the decomposition the Proof lane plans for Stage 7.2. Each step names the written argument and the existing Lean pieces it relies on. **[argued]** throughout. The Lean column says only where a piece already exists.
 
 1. **Objects.**
-   - `𝒜_A : A_i → OracleComp Spec Out` is the forkable computation of §4.1. Its oracle spec has `unifSpec` and one **focus** index answering `Challenge` uniformly. A fresh, unprogrammed `H_c` miss queries focus. `H_1`/`H_2` misses and Sign-programmed values use `unifSpec`, so they are not focus occurrences. The tables are kept inside `𝒜_A`'s state.
+   - `𝒜_A : A_i → OracleComp Spec Out` is the forkable computation of §4.1. Its oracle spec has `unifSpec` and one **focus** index answering `Challenge` uniformly. A fresh `H_c` miss caused by an adversary query queries focus. Final-Verify misses do not. `H_1`/`H_2` misses and Sign-programmed values use `unifSpec`, so they are not focus occurrences. The tables are kept inside `𝒜_A`'s state.
    - The selector `cf : Out → Option (Fin q_F)` returns the focus ordinal of `X*` when all final checks of §4.1 pass, and `none` otherwise.
    - The solver `S_A(Y)` runs `contextFork 𝒜_A cf` on `Y`. On success with outputs `(R, s_i, e)` and `(R', s'_i, e')`, it returns `(φ_i(e) − φ_i(e'))^{-1}(s_i − s'_i)`, and otherwise `0`.
 2. **T1 (simulation and bad events): `ε ≤ acc + δ_i`.** This is a chain of game hops, each an equality or an identical-until-bad step.
@@ -191,6 +191,52 @@ This is the decomposition the Proof lane plans for Stage 7.2. Each step names th
    - So `Pr[DL_i win] ≥ frk`.
 6. **Efficiency (§4.5).** `isQueryBoundP_contextFork` gives the oracle-query count `2N`. Group and field operations are counted separately: two runs, `O(Q_S)` scalar multiplications per run, and one inversion.
 
+**Lean correspondence for A_2 (reviewed 2026-12-10).** `SecondReduction.solver_bound` (`security/DualCurveSecurity/SecondProbability.lean`) is T2+T3 for `i = 2`:
+`sourceAcceptance·(sourceAcceptance/(qb+1) − 2^{−256}) ≤ Pr[dlExperiment .second solver]`, with `q_F = qb + 1` and `μ_2/M = 2^{−256}`. It has no reachability premise.
+
+It agrees with this section:
+- the focus primitive covers only adversary-origin `H_c` misses, while Sign programs through `privateSample`, and final-Verify misses also use `privateSample`;
+- Sign aborts on `R_2 = O`, on an already-defined `H_2` point, and on an already-defined combiner input;
+- the `collision` and `late` flags concern `H_2` only;
+- selection excludes programmed and verifier-origin `X*`, and requires a fresh message.
+
+Two presentation differences, neither of which affects the result:
+- Lean keeps a sticky `badSim` flag and keeps running the adversary, where §4.1 stops with `J = 0`. Both disable selection.
+- Lean's `late` target is `secondField b = b.drop 132`, which also counts malformed combiner inputs. That is conservative, and each combiner input still contributes one target.
+
+**What T1 must still prove** (Theorem A_2's `ε ≤ acc + δ_2`, with `acc = sourceAcceptance P adv qb`):
+1. **Selector range.** Take structural bounds on `adv` (`Q_S`, `Q^A_1`, `Q^A_2`, `Q^A_c`) and `qb + 1 ≥ Q^A_c`, and prove every adversary-origin ordinal is below `qb + 1`. Otherwise `selector` silently drops forgeries and `acc` is too small.
+2. **Game hops H0–H2.** The rom-runtime `leakedExperiment` equals the managed run. `directNonzero` is uniform on `F_1^×` (for `x_1` and `k_1`). The key `y = x·G_2` with `x ← F_2^×` is the honest key; `solver_bound` already integrates over `x`.
+3. **H3 (`badSim`).** Per Sign query, `1/n_2` for the identity abort, then `q_2/(n_2 − 1)` for the `old` check (`commitment_predictability`), then `q_c/M` for `program` failure. The last uses the fact that `h_2` is fresh once `old` is false.
+4. **H4.** `collision` is at most `q_2(q_2 − 1)/2M`, `late` at most `q_2 q_c/M`, and a verifier-origin `X*` at most `1/M`. A real win whose `X*` is a `.signing` point implies `collision` (the no-programmed-forgery lemma), so excluding such points costs nothing extra.
+5. **Freshness.** The real game tests `log.wasQueried` over every request; the simulator tests `signed`, which holds only successfully programmed messages. These agree off `badSim` for in-domain messages, and out-of-domain forgeries fail verification. A `valid_freshness`-style lemma is needed.
+6. **Counts.** `q_2 = Q^A_2 + Q_S + 1` and `q_c = Q^A_c + Q_S + 1` must bound the `second` and `combine` table sizes, including Sign and the final Verify. The local hazard bounds charge `second.values.length` and `combineFields.length`, so T1 also needs prefix invariants: `second.values` counts fresh definitions only, and `combineFields` holds at most one target per defined combiner input. Repeated combiner evaluations update `combineFields`, so the deduplication has to be proved.
+7. **Selector completeness.** Existing lemmas go from selection to properties. T1 also needs the reverse: if the output is accepted and fresh, the flags are clear, `X*` has adversary origin and its ordinal is in range, then `select` and `selector` succeed. That covers decoding, `lastCombine`, the cache entry and challenge equality; `verify_success_witness` supplies most of it. Otherwise some wins are rejected without being charged to any term.
+
+The terms match `δ_2` in Theorem A_i exactly, with no term for `H_1`. **[argued]**
+
+**Theorem A_2 in Lean (T1 and top-level review, 2026-12-10): AGREE.** **[proved, pending]**: kernel-checked in the Proof lane's sources, with the build not yet recorded in RESULTS.md. All in `security/DualCurveSecurity/`:
+
+| Written (§4) | Lean | Correspondence |
+|---|---|---|
+| `δ_2` | `SelectionBound.error₂ qa₂ qaC qs` | Term-for-term identical: `qs(1/n₂ + (qa₂+qs+1)/(n₂−1) + (qaC+qs+1)/2^256) + (qa₂+qs+1)(qa₂+qs)/(2·2^256) + (qa₂+qs+1)(qaC+qs+1)/2^256 + 2^{−256}`. No `H_1` term. |
+| `Q^A_2`, `Q^A_c`, `Q_S` | `IsQueryBoundP (adv.main pk x)` with `secondQuery`, `combineQuery`, `signQuery`, for every `pk, x` | Structural bounds on the adversary's own queries, repeats included. That is at least as strong as counting definitions, so the bound is conservative. No bound on `H_1` is required, matching `δ_2`. |
+| T1: `ε ≤ acc + δ_2` | `SecondTheorem.leaked_le_selection` (hypothesis `qaC ≤ qb + 1`) | `ε` is the actual `Suite.advantage (leakedExperiment .second adv)` under the Stage 7.1 runtime. Key generation (`leaked_eq_honest`, with `directNonzero_uniform`), the log and freshness, signing-origin exclusion, final-Verify `1/M` and slot completeness are all inside the proof, not assumed. |
+| T2+T3 | `SecondProbability.solver_bound` | Reviewed earlier (AGREE). |
+| Composed theorem | `SecondTheorem.theorem_A₂` | With `a = (ε − δ_2)₊`: `a(a/(qb+1) − 2^{−256}) ≤ Pr[dlExperiment .second solver]`. This is a *consequence* of §4's two-part form, by monotonicity, not an equivalent statement: it forgets the actual `acc`. The two-part form itself is `leaked_le_selection` together with `solver_bound`. |
+| `q_F = Q^A_c` | `SecondCorollaries.theorem_A₂_queries` (`0 < qaC`, `qb = qaC − 1`) | Matches §4.0 item 4. |
+| Zero-query case | `SecondCorollaries.theorem_A₂_zero_queries`: `ε ≤ error₂ qa₂ 0 qs` | Matches §4.0 item 4. `δ_2` keeps its `Q_S + 1` combiner terms. |
+| Efficiency (§4.5) | `SecondCorollaries.theorem_A₂_with_budget`: at most `2(7N + 6)` primitive draws if `adv` makes at most `N` queries in total, failed replay branches included | Only the oracle-and-draw count is mechanized. Group-operation and time accounting, and the ordered-map cost of §4.5, stay **[argued]**. Lean's linear tables give polynomial bookkeeping, and no time theorem is claimed. |
+
+Nothing is silently dropped. Three differences in proof route leave the bound unchanged:
+- selection stays disabled after a sticky failure, instead of halting;
+- the H3 step is proved by a one-shot submeasure domination, paying `1/n₂` once inside the failure term, rather than by the H3a/b/c coupling of §4.0;
+- bookkeeping is linear rather than ordered-map.
+
+The remaining hypotheses are explicit and match §1: real-order primality as `Fact`, abstract groups and modules with decidable equality, bijective generator actions (with nonzero generators and faithful actions in `Component`), and injective fixed-width encodings. The samplers are defined instances with proved distribution laws, not caller-supplied assumptions, and independent key generation is part of the game.
+
+**Not covered by this theorem:** A_1, B_i, C_i, SUF, concrete curves, and time bounds.
+
 **Not in this statement.** Bounds on running time beyond the query count, multi-user security, SUF, and tightness.
 
 ### 4.1 The algorithm 𝒜 to be forked
@@ -198,7 +244,7 @@ This is the decomposition the Proof lane plans for Stage 7.2. Each step names th
 `𝒜(Y)` sets `P_i := Y`, samples `x_j ← F_j^×` and sets `P_j = x_j G_j`. It runs `A(P_1, P_2, x_j)` and answers oracles as follows.
 
 - **`H_1`, `H_2`.** Lazy tables. A miss is answered by its own sampling primitive, not by *focus*.
-- **`H_c`.** A lazy table. A miss on a point not programmed by Sign is answered by the next **focus** occurrence `ρ_t`, and `𝒜` records the ordinal `t` for that point. Points programmed by Sign (below) use a different primitive and are not focus occurrences. Cache hits are not occurrences at all.
+- **`H_c`.** A lazy table. A miss caused by an **adversary query** is answered by the next **focus** occurrence `ρ_t`, and `𝒜` records the ordinal `t` for that point. Points programmed by Sign (below), and misses during the final Verify, use private randomness and are not focus occurrences. A Verify-time miss is never selectable anyway, since it is the `Unq` case. Cache hits are not occurrences at all.
 - **Sign(ctx, m)** (simulated without `x_i`). Outside `𝒟`, return `⊥`.
   1. Sample `e ← {0,1}^256` (a signing primitive, not *focus*), and set `c_i = φ_i(e)` and `c_j = φ_j(e)`.
   2. Sample `s_i ← F_i` and set `R_i = s_i G_i − c_i P_i`. If `R_i = O`, set **`bad_sim`** and stop with `J = 0`. This happens with probability `1/n_i`. Aborting instead of resampling keeps the running time worst-case bounded.

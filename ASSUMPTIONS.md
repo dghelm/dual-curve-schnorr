@@ -33,3 +33,11 @@ Milestone 7 states any of these that it uses as explicit hypotheses or experimen
 These must later be bounded inside the fork probability argument, not after conditioning on success. The security package's axiom audit covers its VCVio dependencies: only `propext`, `Classical.choice` and `Quot.sound` occur.
 
 **Out of scope by construction:** nonce generation, constant-time behavior, concrete curve correctness, bit security, quantum security.
+
+## Security package (`security/`)
+
+| Hypothesis | Used by | Status |
+|---|---|---|
+| `Fact (Nat.Prime RealEnvelope.n₁)`, `Fact (Nat.Prime RealEnvelope.n₂)`: the real secp256k1 and P-521 group orders are prime | Stage 7.1 games, Lemma F, Theorem A₂ | Named parameters, **not kernel-checked**. These are standard values, and their primality is checked in the Python reference. A Lean primality certificate would remove the hypothesis. |
+| Structural query bounds (`IsQueryBoundP`) on adversarial H₂, H_c and Sign queries | Theorem A₂ | Ordinary resource bounds on the adversary |
+| Classical random-oracle model with three independent oracles; abstract groups with faithful generator actions and injective fixed-width point encodings | all security theorems | Model choice; see [security/STAGE71.md](security/STAGE71.md) and [STAGE72.md](security/STAGE72.md) |

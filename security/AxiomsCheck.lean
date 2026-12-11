@@ -90,3 +90,22 @@ end SecurityAudit
 #print axioms DualCurveSecurity.Sampling.commitment_predictability
 #print axioms DualCurveSecurity.Sampling.oneShotSimulator_abort
 #print axioms DualCurveSecurity.Sampling.oneShotSimulator_mass
+#print axioms DualCurveSecurity.SecondReduction.solver_bound
+#print axioms DualCurveSecurity.SecondReduction.fork_extract_secret
+#print axioms DualCurveSecurity.SecondReduction.main_pathCfReachable
+#print axioms DualCurveSecurity.SecondReduction.solver_budget
+#print axioms DualCurveSecurity.SecondReduction.adaptive_nonzero_tv
+#print axioms DualCurveSecurity.SecondReduction.main_collision_bound
+#print axioms DualCurveSecurity.SecondReduction.main_late_bound
+#print axioms DualCurveSecurity.SecondReduction.honest_le_full_or_fault
+#print axioms DualCurveSecurity.SecondReduction.main_failure_bound
+#print axioms DualCurveSecurity.SecondReduction.nonzero_selected_le_source
+#print axioms DualCurveSecurity.SecondReduction.nonzero_main_raw_support
+
+#print axioms DualCurveSecurity.SecondReduction.fixed_game_honest
+#print axioms DualCurveSecurity.SecondReduction.leaked_eq_honest
+#print axioms DualCurveSecurity.SecondReduction.leaked_le_selection
+#print axioms DualCurveSecurity.SecondReduction.theorem_A₂
+#print axioms DualCurveSecurity.SecondReduction.theorem_A₂_queries
+#print axioms DualCurveSecurity.SecondReduction.theorem_A₂_zero_queries
+#print axioms DualCurveSecurity.SecondReduction.theorem_A₂_with_budget
