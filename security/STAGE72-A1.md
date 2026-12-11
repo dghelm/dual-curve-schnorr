@@ -136,11 +136,13 @@ this differs from a prose ordered-map `O(Q log q)` implementation.
 
 The actual source continues after sticky simulation failure and disables
 selection, rather than halting immediately. Bounds cover this actual behavior.
-The same accepted suite hypotheses apply: explicit primality Facts for the
-real orders, abstract groups/modules and decidable equality, faithful and
-bijective generator actions, injective fixed-width nonidentity encodings,
-honest independent nonzero keys, and three independent classical random-oracle
-roles. There are no new security axioms. This does not prove concrete curve
+The parameterized A₁ theorems accept two primality facts for the real scalar
+orders. The certified positive-query, zero-query and budget corollaries supply
+both from kernel-checked Lucas certificates. [Certified A₁ corollaries](DualCurveSecurity/FirstCorollariesCertified.lean).
+
+The suite uses abstract groups and modules with decidable equality, faithful and
+bijective generator actions, injective fixed-width nonidentity encodings, honest
+independent nonzero keys, and three independent classical random-oracle roles. There are no new security axioms. This does not prove concrete curve
 correctness, SHA-256 independence, RNG security, constant time, concrete bit
 security, quantum security, B/C-game security or SUF-CMA.
 

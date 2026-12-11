@@ -125,3 +125,12 @@ end SecurityAudit
 #print axioms DualCurveSecurity.FirstReduction.theorem_A₁_queries
 #print axioms DualCurveSecurity.FirstReduction.theorem_A₁_zero_queries
 #print axioms DualCurveSecurity.FirstReduction.theorem_A₁_with_budget
+
+#print axioms DualCurveSecurity.OrderPrimality.prime_n₁
+#print axioms DualCurveSecurity.OrderPrimality.prime_n₂
+#print axioms DualCurveSecurity.FirstReduction.theorem_A₁_queries_certified
+#print axioms DualCurveSecurity.FirstReduction.theorem_A₁_zero_queries_certified
+#print axioms DualCurveSecurity.FirstReduction.theorem_A₁_with_budget_certified
+#print axioms DualCurveSecurity.SecondReduction.theorem_A₂_queries_certified
+#print axioms DualCurveSecurity.SecondReduction.theorem_A₂_zero_queries_certified
+#print axioms DualCurveSecurity.SecondReduction.theorem_A₂_with_budget_certified

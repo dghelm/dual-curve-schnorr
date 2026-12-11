@@ -163,8 +163,9 @@ obtained responses. No bit-time or machine-cost theorem is asserted.
 
 The accepted Stage 7.1 suite and full core adapter are unchanged: the actual
 SPEC residue maps, nested byte transcript, length domain, identity rejection,
-and 130-byte signature codec are used. Real-order primality is supplied by
-explicit `Fact` hypotheses. Groups, modules, cyclic generator actions and
+and 130-byte signature codec are used. The parameterized A₂ theorems take two `Fact` arguments for real-order
+primality. The certified positive-query, zero-query and budget corollaries supply
+both from kernel-checked Lucas certificates. [Certified A₂ corollaries](DualCurveSecurity/SecondCorollariesCertified.lean). Groups, modules, cyclic generator actions and
 injective fixed-width encodings of nonidentity points remain abstract.
 Independent nonzero honest key generation is retained. The model has three
 independent tagged-role random oracles and classical access.
