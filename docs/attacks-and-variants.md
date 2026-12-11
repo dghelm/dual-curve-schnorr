@@ -305,11 +305,11 @@ Extraction then proceeds as in security-proof §4.4: same `R_i*`, two residues `
 From the repository root:
 
 ```bash
-python3 -I -m unittest discover -s reference -p 'test_*.py'   # 88 tests
+python3 -I -m unittest discover -s reference -p 'test_*.py'   # 92 tests
 python3 -I reference/attacks.py --scaling --seeds 32           # the §4 table, about 20 s
 ```
 
-Last run 2026-12-11, Python 3.14.8, OpenSSL 3.6.5: 88 tests passed and none were skipped, in 19 s.
+Last run 2026-12-11, Python 3.14.8, OpenSSL 3.6.5: 92 tests passed and none were skipped, in 19 s.
 
 ## 9. The flat challenge (VFLAT, post 5)
 

@@ -27,12 +27,12 @@ It uses only the Python standard library. SHA-256 comes from `hashlib`. The test
 From the repository root:
 
 ```bash
-python3 -I -m unittest discover -s reference -p 'test_*.py'   # 88 tests, about 19 s
+python3 -I -m unittest discover -s reference -p 'test_*.py'   # 92 tests, about 19 s
 python3 -I reference/gen_vectors.py                            # regenerate vectors/
 python3 -I reference/gen_vectors.py --check                    # fail if vectors/ is stale
 ```
 
-Last run: 2026-12-11, Python 3.14.8 and OpenSSL 3.6.5. All 88 tests passed and none were skipped. No linter is installed on this machine, so the only static check was `python3 -W error -m py_compile`.
+Last run: 2026-12-11, Python 3.14.8 and OpenSSL 3.6.5. All 92 tests passed and none were skipped. No linter is installed on this machine, so the only static check was `python3 -W error -m py_compile`.
 
 ## Evidence sources
 

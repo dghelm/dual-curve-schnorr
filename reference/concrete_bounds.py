@@ -103,6 +103,27 @@ def delta_flat(i: int, qa_f: int, qs: int) -> Fraction:
     return Fraction(qs, n) + Fraction(qs * q_f, n - 1) + Fraction(1, M)
 
 
+def vsrc_hash_budget(qa: int, qs: int) -> int:
+    """Lean `hashBudget qa qs = qa + 3*qs + 3` (Source/Reduction/Error.lean):
+    every definition of the one shared oracle, including signing programs and
+    the final verification."""
+    return qa + 3 * qs + 3
+
+
+def delta_vsrc(i: int, qa: int, qs: int) -> Fraction:
+    """VSRC simulation error, [Lean] (`error n qa qs`, Source/Reduction/Error.lean).
+
+    delta_i = qs(1/n_i + q_h/(n_i-1) + q_h/M) + q_h(q_h-1)/2M + 1/M with
+    q_h = qa + 3qs + 3 and qa bounding ALL adversary hash queries to the one
+    shared oracle. The same delta serves L, K and B (C) and their SUF versions:
+    the single collision-or-late term covers the companion collision.
+    """
+    n = ORDER[i]
+    qh = vsrc_hash_budget(qa, qs)
+    return (qs * (Fraction(1, n) + Fraction(qh, n - 1) + Fraction(qh, M))
+            + Fraction(qh * (qh - 1), 2 * M) + Fraction(1, M))
+
+
 # --- Fork shape and its inversion -------------------------------------------
 
 def dl_lower(eps: Fraction, err: Fraction, q: int, penalty: Fraction) -> Fraction:
@@ -170,6 +191,8 @@ def rows(i: int, qh: int, qs: int) -> list[Row]:
         Row(f"dual SUF (all three)", delta_strong(i, qh, qh, qh, qs), qh,
             Fraction(MU[i], M), n),
         Row("VFLAT EUF and SUF [argued]", delta_flat(i, qh, qs), qh,
+            Fraction(MU[i], M), n),
+        Row("VSRC EUF and SUF [Lean]", delta_vsrc(i, qh, qs), qh,
             Fraction(MU[i], M), n),
     ]
     if i == 1:

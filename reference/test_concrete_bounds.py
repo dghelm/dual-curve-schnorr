@@ -136,6 +136,38 @@ class TestFlat(unittest.TestCase):
             self.assertLess(abs(float(cb.log2(ef) - cb.log2(es))), 0.01)
 
 
+class TestVSRC(unittest.TestCase):
+    def test_delta_vsrc_matches_lean_error(self):
+        # Lean Source/Reduction/Error.lean: hashBudget qa qs = qa+3qs+3 and
+        # error n qa qs = qs(1/n + qh/(n-1) + qh/2^256) + qh(qa+3qs+2)/(2*2^256) + 1/2^256.
+        for i in (1, 2):
+            n = cb.ORDER[i]
+            for qa, qs in [(0, 0), (0, 7), (5, 3), (2**64, 2**40)]:
+                qh = qa + 3 * qs + 3
+                want = (qs * (Fraction(1, n) + Fraction(qh, n - 1) + Fraction(qh, M))
+                        + Fraction(qh * (qa + 3 * qs + 2), 2 * M) + Fraction(1, M))
+                self.assertEqual(cb.vsrc_hash_budget(qa, qs), qh)
+                self.assertEqual(cb.delta_vsrc(i, qa, qs), want)
+
+    def test_vsrc_row_in_every_table(self):
+        for i in (1, 2):
+            for lh, ls in cb.BUDGETS:
+                labels = [r.label for r in cb.rows(i, 2**lh, 2**ls)]
+                self.assertIn("VSRC EUF and SUF [Lean]", labels)
+
+    def test_vsrc_above_flat(self):
+        # VSRC keeps a birthday term over its one shared oracle; VFLAT has none.
+        for i in (1, 2):
+            for lh, ls in cb.BUDGETS:
+                qh, qs = 2**lh, 2**ls
+                self.assertLess(cb.delta_flat(i, qh, qs), cb.delta_vsrc(i, qh, qs))
+
+    def test_vsrc_p521_value_at_2_64(self):
+        # P-521 survives, qH = 2^64, qS = 2^30: the birthday term ~2^-129 dominates.
+        r = {x.label: x for x in cb.rows(2, 2**64, 2**30)}["VSRC EUF and SUF [Lean]"]
+        self.assertAlmostEqual(float(cb.log2(r.err)), -129.0, delta=0.05)
+
+
 class TestNumbers(unittest.TestCase):
     def test_security_proof_section10_values(self):
         # security-proof.md section 10: q_F = 2^64, t_S = 2^65, Q_S = 2^30.
