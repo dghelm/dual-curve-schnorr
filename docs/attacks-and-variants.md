@@ -15,7 +15,7 @@ Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-11, against [SPEC
   - VNORANGE: SUF only (R6).
 - **The post's single shared hash.** No attack exploiting it was found among the strategies considered (R4, R7). It does change the proof, which needs one hash table with a single fork index and one extra `2/M` term (§6). That argument also covers the toy-suite VSRC, which was [open] in the previous draft. **[argued]**
 
-- **The flat challenge of post 5 (VFLAT).** One tagged hash over `(R_1, R_2, P_1, P_2, M)` gives the standard Fiat–Shamir transform of the AND of the two Schnorr proofs. Every A, B, C and SUF statement holds with a smaller loss than nested SPEC v0.1: no inner-collision, late-preimage, combiner-programming or SUF companion term, and the same fork penalties (§9). **[Lean]**: kernel-checked in all six games, both directions (PRs #35, #36). The broken-curve games rest on O-7, as for v0.1. Post 5's "doesn't affect the arguments in the ROM" holds qualitatively. Quantitatively, the nested form's current proofs carry `q²/2^256` terms that the flat form does not.
+- **The flat challenge of post 5 (VFLAT).** One tagged hash over `(R_1, R_2, P_1, P_2, M)` gives the standard Fiat–Shamir transform of the AND of the two Schnorr proofs. Every A, B, C and SUF statement holds with a smaller loss than nested SPEC v0.1: no inner-collision, late-preimage, combiner-programming or SUF companion term, and the same fork penalties (§9). **[Lean]**: kernel-checked in all six games, both directions (PRs #35, #36). The broken-curve games rest on O-7, as for v0.1. Post 5's "doesn't affect the arguments in the ROM" holds qualitatively. Quantitatively, the nested form's current proofs carry `q²/2^256` terms that the flat form does not. VFLATSRC, post 5 read literally (untagged, `ctx` empty), has the same twelve theorems by a lossless transfer to VFLAT (PR #39). **[Lean]**
 - **O-2 tightness (§10).** The nested forms' `q²/2^256` terms partly reflect a real attack (R8). With `q_S` signatures on one message, grinding a companion commitment until its inner digest hits any signer's costs about `2^256/q_S`. That gives an SUF win in L/K/B for both v0.1 and VSRC, and a changed-companion-key EUF win in K/B for VSRC. VFLAT is immune. **[argued]**, **[demo]** at truncated width. A fork at the inner query was tried as a tighter proof for the nested forms. With balanced query budgets it does not improve the inferred advantage (**[argued]**). v0.1 EUF and small `q_S` stay **[open]**.
 
 ## 1. Scope and labels
@@ -30,7 +30,7 @@ The games are those of security-proof §2: EUF-CMA, L_j (leaked key), K_j (adver
 - Theorems C_1 and C_2 (game B_j) are **[proved]** relative to `DL_i^{DL-O_j}`: `Broken.First.theorem_C₁`, `Broken.Second.theorem_C₂` and their corollaries (RESULTS.md, PR #17). The surviving discrete log is hard with oracle access to companion logarithms only under SPEC O-7, which stays **[open]**.
 - The SUF versions of A, B and C are **[proved]** (Stage 7.5, PR #19). SUF-B is relative to `DL_i^{DL-O_j}`.
 
-Every statement about another variant is a transfer argument and **[argued]**, except two variants that now have their own Lean theorems: VSRC (real suite, PRs #24–#31) and VFLAT (real suite, PRs #34–#36). Those are marked **[Lean]**.
+Every statement about another variant is a transfer argument and **[argued]**, except two variants that now have their own Lean theorems: VSRC (real suite, PRs #24–#31), VFLAT (real suite, PRs #34–#36) and VFLATSRC (real suite, PR #39). Those are marked **[Lean]**.
 
 ## 2. Frozen variants
 
@@ -216,7 +216,7 @@ Bounds are relative to the V0 theorems (security-proof §4–§5): `δ_i` with `
 | VSRC, real | **[Lean]** (PR #29): `δ_i = qs(1/n_i + q_h/(n_i−1) + q_h/M) + q_h(q_h−1)/(2M) + 1/M`, `q_h = qa + 3qs + 3`. The argued version: one table; roles disjoint (R7), so no `2/M` | **[Lean]** (PR #29): same `δ_i`. The single birthday term covers notes 4 and 5 | **[Lean]** (PR #31): same `δ_i`, relative to `DL_i^{DL-O_j}` | **[Lean]** (PR #31): same `δ_i`, no separate companion term |
 | VSRC, toy | one table, `+ 2/M` (§6) | as real, `+ 2/M` | as real, `+ 2/M` | as real, `+ 2/M` |
 | VFLAT | **[Lean]** (PR #35): `δ_flat,i = Q_S(1/n_i + q_f/(n_i−1)) + 1/M`, same `μ_i/M` (§9) | **[Lean]** (PR #35): same, with no companion term | **[Lean]** (PR #36): same, relative to `DL_i^{DL-O_j}` | **[Lean]** (PR #36): same `δ`, no companion term |
-| VFLATSRC | as VFLAT, `ctx` empty; no domain separation from other uses of plain SHA-256 (§9) | as VFLAT | as VFLAT | as VFLAT |
+| VFLATSRC | **[Lean]** (PR #39): VFLAT's `δ_flat,i` and fork term, by a lossless transfer; `ctx` empty. No domain separation from other uses of plain SHA-256 (out of scope, §9) | **[Lean]** (PR #39): as VFLAT | **[Lean]** (PR #39): as VFLAT, O-7 relative | **[Lean]** (PR #39): as VFLAT |
 | VNORANGE | exact (note 6) | exact | exact | **fails** (R6) |
 | VRESCMP | real: equals V0. Toy: not analysed | real: equals V0 | real: equals V0 | real: as V0. Toy: **fails** (R5) |
 
@@ -321,7 +321,7 @@ Last run 2026-12-11, Python 3.14.8, OpenSSL 3.6.5: 97 tests passed and none were
 
 ## 9. The flat challenge (VFLAT, post 5)
 
-[Post 5](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5) (`AdamISZ`, 2026-12-11) reads the construction as the AND of two sigma protocols. It asks why post 1 nests `e = h(e_2, e_5)` rather than hashing once, `e = h(R_2, R_5, P_2, P_5, m)`, and expects no difference in the ROM. VFLAT and VFLATSRC (§2) were frozen to answer this before any experiment. The argument below was written first, as **[argued]**. For **VFLAT in the real suite it is now kernel-checked**, in the classical ROM over abstract prime-order groups (**[Lean]**, PRs #34–#36). VFLATSRC and the toy suite remain **[argued]**.
+[Post 5](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5) (`AdamISZ`, 2026-12-11) reads the construction as the AND of two sigma protocols. It asks why post 1 nests `e = h(e_2, e_5)` rather than hashing once, `e = h(R_2, R_5, P_2, P_5, m)`, and expects no difference in the ROM. VFLAT and VFLATSRC (§2) were frozen to answer this before any experiment. The argument below was written first, as **[argued]**. For **VFLAT in the real suite it is now kernel-checked**, in the classical ROM over abstract prime-order groups (**[Lean]**, PRs #34–#36), and for VFLATSRC by a lossless transfer to VFLAT (**[Lean]**, PR #39). The toy suite remains **[argued]**.
 
 **Lean theorems** (`security/DualCurveSecurity/Flat/`; [RESULTS](../RESULTS.md#milestone-7-progress)):
 - Definitions (PR #34): `Flat.Scheme`, `Flat.Games`, `Flat.Adapter`. These include `flatInput_injective` and `canonical_bytes_at_input`, the deterministic step of case 1 below.
@@ -332,6 +332,7 @@ Last run 2026-12-11, Python 3.14.8, OpenSSL 3.6.5: 97 tests passed and none were
   - `Flat.Broken.{First,Second}.theorem_C₁/C₂` and `theorem_suf_B₁/B₂` reduce to **DLᵢ relative to the companion-DL oracle (O-7, [open])**.
   - `Flat.Strong.{First,Second}.theorem_suf_L₁/L₂/K₁/K₂` reduce to ordinary DLᵢ.
 - Every family has query, zero-query, primitive-draw budget (`2(4N+3)`) and `_certified` forms.
+- VFLATSRC (PR #39): `FlatSource.{First,Second}.theorem_A/B/C` and `theorem_suf_L/K/B` in both directions, with twelve `_certified` forms. Each is a Flat headline applied through an exact experiment equality, with no extra loss ([report](../security/DualCurveSecurity/FlatSource/REPORT.md)).
 
 **Setting.** One random oracle `H_f` (tagged, so separate from every other hash in the games) with `q_f = Q^A_f + Q_S + 1` queries: the adversary's, one per signing query, and the final verification. `i` survives and `j = 3 − i`. The signature encoding, Lemma U and Lemma E (§3) are v0.1's.
 
@@ -363,7 +364,7 @@ The same `δ` serves EUF, L_j, K_j and B_j and all their SUF versions, with the 
 | SUF companion term `q_j(q_j − 1)/(2M)` (v0.1's EUF K/B bounds have none; keyless VNOKEY and the argued VSRC transfer add it in K/B too, note 4; the real-suite VSRC Lean bound absorbs it in its single birthday term) | **gone** (case 1 above) |
 | Fork penalty `μ_i/M` | kept: the 32-byte `e` and the reduction mod `n_1` are unchanged |
 
-**VFLATSRC** (post 5 read literally, untagged, `ctx` empty). There is only one hash role, so the cross-role overlap of §6 and R7 does not arise. The input still parses uniquely: four fixed-width fields followed by `m`. The same argument and the same `δ` apply. As for VSRC, domain separation from other protocols that also use plain SHA-256 lies outside these games. **[open]**, out of scope.
+**VFLATSRC** (post 5 read literally, untagged, `ctx` empty). There is only one hash role, so the cross-role overlap of §6 and R7 does not arise. The input still parses uniquely: four fixed-width fields followed by `m`. The same argument and the same `δ` apply. **[Lean]** (PR #39): `FlatSource` routes every raw adversary hash input injectively to a Flat address, forwards empty-context Sign requests and proves each experiment equal to VFLAT's, so all twelve headlines hold with `δ_flat,i` and the original `qa`, `qs`. Only the query-bound forms are lifted, not the zero-query or draw-budget corollaries. Interactions with other protocols that also use plain, untagged SHA-256 lie outside these games and stay out of scope. **[open]**, out of scope, as for VSRC.
 
 **What Lean confirmed.** The kernel-checked loss is exactly `δ_flat,i` above, with `q_f = qa + qs + 1` and `qa` counting every adversary `H_f` request. The fork term is `a(a/(qb+1) − μ_i/M)₊` with `qa ≤ qb + 1`. The three-way classification is the one used in the proof, and case 1 needs no collision premise. Every claim this section made about VFLAT in the real suite held. None was revised.
 
