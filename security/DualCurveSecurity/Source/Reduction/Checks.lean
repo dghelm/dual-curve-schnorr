@@ -115,3 +115,35 @@ end SourceReductionAudit
 
 #print axioms DualCurveSecurity.Source.Reduction.hash_projection
 #print axioms DualCurveSecurity.Source.Reduction.simulate_projection
+
+#print axioms DualCurveSecurity.Source.Reduction.First.theorem_A₁_certified
+
+#print axioms DualCurveSecurity.Source.Reduction.First.theorem_B₁_certified
+
+#print axioms DualCurveSecurity.Source.Reduction.First.theorem_A₁_with_budget_certified
+
+#print axioms DualCurveSecurity.Source.Reduction.First.theorem_B₁_with_budget_certified
+
+#print axioms DualCurveSecurity.Source.Reduction.First.companion_le_selection
+
+#print axioms DualCurveSecurity.Source.Reduction.First.main_failure_bound
+
+#print axioms DualCurveSecurity.Source.Reduction.First.main_oracle_bad_bound
+
+#print axioms DualCurveSecurity.Source.Reduction.First.fixed_game_honest
+
+#print axioms DualCurveSecurity.Source.Reduction.Second.theorem_A₂_certified
+
+#print axioms DualCurveSecurity.Source.Reduction.Second.theorem_B₂_certified
+
+#print axioms DualCurveSecurity.Source.Reduction.Second.theorem_A₂_with_budget_certified
+
+#print axioms DualCurveSecurity.Source.Reduction.Second.theorem_B₂_with_budget_certified
+
+#print axioms DualCurveSecurity.Source.Reduction.Second.companion_le_selection
+
+#print axioms DualCurveSecurity.Source.Reduction.Second.main_failure_bound
+
+#print axioms DualCurveSecurity.Source.Reduction.Second.main_oracle_bad_bound
+
+#print axioms DualCurveSecurity.Source.Reduction.Second.fixed_game_honest

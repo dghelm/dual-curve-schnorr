@@ -48,7 +48,7 @@ noncomputable def sourceAcceptance (P : Parameters A₁ A₂)
 /-- The ordinary nonzero-instance DL game is won with the contextual-fork
 quadratic bound in the concrete simulator's selection probability. No abstract
 extractor, reachability premise, or companion hardness assumption is used. This
-is T2+T3; The accepted-game T1 bridge is a separate obligation. -/
+is T2+T3; Theorem composes the proved accepted-game T1 bridge. -/
 theorem solver_bound (P : Parameters A₁ A₂)
     (adv : Source.CompanionAdversary (A₁ := A₁) (A₂ := A₂) .second) (qb : Nat) :
     sourceAcceptance P adv qb *

@@ -21,24 +21,33 @@ Real widths permit these choices (Reference: VALID):
   collision charge with this selector: this sharpens the written separate-event
   accounting, rather than silently omitting its companion event.
 - A single late flag watches the surviving digest field of every earlier
-  64-byte evaluation/program. A conservative bound is q_h²/M; sharper product
-  counting is optional. Every source branch selected by the fork clears both
+  64-byte evaluation/program. TargetCount bounds the union of prior non64
+  values and prior surviving fields by the number of earlier trace events.
+  One weighted adaptive telescope therefore bounds Coll OR Late together by
+  q_h(q_h-1)/(2M), including cached evaluations and successful programs.
+  Every source branch selected by the fork clears both
   flags, so bad events are inside the fork argument, not subtracted from a
   selected-prefix continuation afterward.
 
 The structural total-definition budget is q_h = qa_h + 3 qs + 3, with programmed
-cells included. Selector slots are qb+1, where qa_h ≤ qb+1. The target bound is
+cells included. Selector slots are qb+1, where qa_h ≤ qb+1. The kernel-checked bound is
 
 ```
 delta_i = qs (1/n_i + q_h/(n_i-1) + q_h/M)
-          + q_h(q_h-1)/(2M) + q_h²/M + 1/M,
+          + q_h(q_h-1)/(2M) + 1/M,
 a = (epsilon - delta_i)_+,
 a (a/(qb+1) - mu_i/M)_+ ≤ Pr[ordinary DL_i solver wins],
 mu_1=2, mu_2=1, M=2^256.
 ```
 
-This is a target, not an assumption or completed theorem. Exact resource and
-zero-query/certified corollaries must follow the actual source.
+`First/Second.Theorem.theorem_B₁/B₂` prove this for the actual VSRC K games.
+`First/Second.Leaked.theorem_A₁/A₂` give the actual L games by the honest-companion
+restriction, with the same error. Query-count, zero-query and `_certified`
+corollaries are in `Corollaries`, `Leaked` and `TheoremCertified`.
+`Budget.solver_budget` gives the conservative upper bound 2(8N+7) on primitive
+integer draws. Source and replay accounting also count deterministic spy events;
+the result is an upper bound, not an exact draw count. Running time is argued.
+C and SUF transfer belong to Astra's separate files and are not asserted here.
 
 Implementation order:
 

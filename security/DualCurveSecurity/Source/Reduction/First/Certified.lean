@@ -12,7 +12,7 @@ variable {A₁ A₂ : Type} [AddCommGroup A₁] [AddCommGroup A₂]
   [Module F₁ A₁] [Module F₂ A₂] [DecidableEq A₁] [DecidableEq A₂]
 
 /-- T2+T3 with the real scalar-order primality certificates. This is a source
-selection bound; it does not assert the pending accepted-game T1 bridge. -/
+selection bound. TheoremCertified supplies the full accepted-game statements. -/
 theorem solver_bound_certified (P : Parameters A₁ A₂)
     (adv : Source.CompanionAdversary (A₁ := A₁) (A₂ := A₂) .first) (qb : Nat) :
     sourceAcceptance P adv qb * (sourceAcceptance P adv qb / (qb + 1 : Nat) - 2/(2^256 : ℝ≥0∞)) ≤
