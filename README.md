@@ -4,7 +4,7 @@
 
 > If anyone has one of those newfangled “LLMs” I keep reading about in the newspaper, maybe they can use that to make some kind of “lean” proof that this construction is just as safe.
 
-This repository is that attempt: LLM agents (Claude and Codex) building a Lean formalization, with every claim labelled proved, tested, argued or open. The security proof is not finished yet; see the status table below.
+Claude and Codex agents built a Lean model of the construction to study that question. Lean checks ordinary and strong unforgeability reductions for SPEC v0.1 in six abstract games. For the frozen reading of post 1 (VSRC), the transfer of those bounds is **[argued]**. [Checked results](RESULTS.md#milestone-7-progress), [variant study](docs/attacks-and-variants.md)
 
 **Research artifact: not for production use and not quantum-safe.** This is an
 experimental Lean formalization and independent Python reference, not a protocol
@@ -31,9 +31,9 @@ inventories their hypotheses.
 | Status | What the evidence supports | Details |
 |---|---|---|
 | **Proved** | Honest correctness, codec round trips/canonical acceptance, byte/algebraic correspondence and special-soundness extraction over abstract interfaces. Extraction requires externally supplied challenges with nonzero residue differences. | [Kernel-checked statements](RESULTS.md#kernel-checked-statements) |
-| **Proved, security reductions** | In the classical random-oracle model, A₁/A₂ (leaked companion key) and B₁/B₂ (attacker-chosen companion key) reduce forgery to ordinary discrete log in the surviving group. C₁/C₂ (broken companion group) reduce forgery to DL_i relative to the companion-DL oracle (O-7, [open]). Lean also checks the SPEC v0.1 game adapter, Lemma F’s secp256k1 fork penalty and both scalar-order primalities. | [Bounds and audits](RESULTS.md#milestone-7-progress), [game adapter](security/STAGE71.md) |
+| **Proved, security reductions** | For either surviving group, the leaked-key and attacker-chosen companion-key games reduce to ordinary DLᵢ, for both EUF-CMA and SUF-CMA. The broken-group games, including SUF-B, reduce to DL_i relative to the companion-DL oracle (O-7, [open]). The bounds use abstract groups and classical random oracles. Lean checks the game adapter, residue-aware fork and scalar-order primalities. | [Bounds and audits](RESULTS.md#milestone-7-progress), [SUF statements](security/DualCurveSecurity/Strong/REPORT.md) |
 | **Tested** | Independent Python real-curve/toy vectors, known answers and expected rejections; Lean toy execution and real-suite envelope/codec/reduction checks. Runtime checks are separate from theorems. | [Executed checks](RESULTS.md#executed-checks), [reference](reference/README.md) |
-| **Argued** | Written game definitions, a residue-aware forking argument and a leaked-companion-key reduction; variant/attack experiments on stated inputs. These do not establish the hybrid claim. | [Security model](docs/security-model.md), [written proofs and experiments](docs/security-proof.md) |
+| **Argued** | The Stage 7.6 study found no break of the frozen post-1 variant VSRC among the strategies examined. Its transfer of the SPEC bounds to VSRC is a written argument. | [Attacks and variants](docs/attacks-and-variants.md) |
 | **Open** | Unforgeability, including the one-curve-broken goal and its assumptions; adequacy of the 32-byte shared challenge. | [SPEC §9](SPEC.md#9-open-decisions), [milestone 7](docs/milestone-7-security-proofs.md) |
 
 The Lean model uses abstract groups as field modules; it does not encode prime
@@ -45,7 +45,7 @@ discrete logarithms and no security.
 
 ## Progress
 
-Updated through Stage 7.4. The checked Lean results below apply to the abstract games.
+Updated through Stage 7.6. The checked Lean results below apply to the abstract games.
 
 **Construction and correctness**
 
@@ -55,7 +55,7 @@ Updated through Stage 7.4. The checked Lean results below apply to the abstract 
 
 **Unforgeability** ([milestone 7](docs/milestone-7-security-proofs.md), classical random-oracle model)
 
-- [x] Written game definitions, reductions and attack experiments ([security-proof](docs/security-proof.md); argued, not machine-checked). No attack found.
+- [x] Written game definitions and reduction arguments. [Security proof](docs/security-proof.md)
 - [x] When "one curve broken" needs an extra assumption, and why ([§9](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs), argued)
 - [x] Lean: games and exact adapter to SPEC v0.1 (Stage 7.1)
 - [x] Lean: Lemma F, the forking lemma for the non-injective secp256k1 challenge reduction
@@ -64,6 +64,8 @@ Updated through Stage 7.4. The checked Lean results below apply to the abstract 
 - [x] **Lean proves Theorem A₁.** With the P-521 key leaked, a forger yields secp256k1 discrete logs with simulation error `δ₁` and Lemma F’s residue penalty `2/2^256`. [Checked bound](security/STAGE72-A1.md)
 - [x] **Lean proves B₂ and B₁.** With the companion secret leaked and the companion verification key chosen by the attacker, a forger yields ordinary DL in the surviving group. [Companion-game bounds](security/DualCurveSecurity/Companion/REPORT.md)
 - [x] **Lean proves C₂ and C₁.** With the companion group broken, the reduction is to DL_i relative to the companion-DL oracle (O-7, [open]). The solver forwards companion-DL queries. [Checked bounds](RESULTS.md#milestone-7-progress)
+- [x] **Stage 7.5, SUF-CMA.** Lean checks strong unforgeability reductions for both surviving groups in L, K and B. SUF-B reduces to DL_i relative to the companion-DL oracle (O-7, [open]). [SUF bounds](security/DualCurveSecurity/Strong/REPORT.md)
+- [x] **Stage 7.6, attacks and variants [argued].** The study compares VSRC with SPEC v0.1 and identifies which weakened variants admit attacks at real parameters. [Variant study](docs/attacks-and-variants.md)
 
 **Out of scope for now:** real curve arithmetic in Lean, a SHA-256 refinement proof, concrete bit security, constant time, nonce generation, and anything quantum.
 
