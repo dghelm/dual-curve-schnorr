@@ -8,6 +8,7 @@ import VCVio.CryptoFoundations.SeededFork
 import VCVio.OracleComp.Constructions.Fork.Basic
 import DualCurveSecurity
 import DualCurveSecurity.Source.Reduction.Checks
+import DualCurveSecurity.Source.Strong.Checks
 import Lean.Elab.Command
 import Lean.Compiler.ImplementedByAttr
 import Lean.Compiler.ExternAttr
