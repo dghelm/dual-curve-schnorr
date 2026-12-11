@@ -18,6 +18,7 @@ public import DualCurveSecurity.Strong.All
 public import DualCurveSecurity.Source.Reduction.All
 public import DualCurveSecurity.Source.Strong.All
 public import DualCurveSecurity.Source.Broken.All
+public import DualCurveSecurity.Flat.Adapter
 
 /-! Stages 7.2–7.5 cover EUF-CMA and SUF-CMA for SPEC v0.1.
 The leaked-key and adversarial-companion games
