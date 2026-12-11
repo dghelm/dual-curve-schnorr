@@ -4,17 +4,32 @@
 
 > If anyone has one of those newfangled “LLMs” I keep reading about in the newspaper, maybe they can use that to make some kind of “lean” proof that this construction is just as safe.
 
-Claude and Codex agents built a Lean model of the construction to study that question. Lean checks ordinary and strong unforgeability reductions for SPEC v0.1 in six abstract games. For the frozen reading of post 1 (VSRC), the transfer of those bounds is **[argued]**. [Checked results](RESULTS.md#milestone-7-progress), [variant study](docs/attacks-and-variants.md)
+Claude and Codex agents built a Lean model of the construction to study that question.
+
+## Short answer
+
+The construction combines secp256k1 and P-521 Schnorr responses with one shared
+hash challenge. Its goal is a smaller hybrid signature that stays unforgeable
+while discrete log is hard in **either** curve.
+
+**What Lean has checked.** These results cover SPEC v0.1, this repository's 130-byte encoding of the construction. They hold in the classical random-oracle model over abstract prime-order groups. A forger yields a discrete-log solver for the surviving curve in every case below:
+
+| The other curve's side is… | Reduction target | Lean theorems |
+|---|---|---|
+| leaked (its secret key is given to the attacker) | ordinary DL in the surviving curve | A₁, A₂ |
+| attacker-chosen (the attacker picks the companion public key) | ordinary DL in the surviving curve | B₁, B₂ |
+| broken (the attacker has an oracle for its discrete logs) | DL in the surviving curve **relative to that oracle** ([O-7](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs)) | C₁, C₂ |
+
+Each case is proved for both ordinary unforgeability (EUF-CMA) and strong unforgeability (SUF-CMA), and in both directions (secp256k1 or P-521 surviving). The losses have the usual forking-lemma shape. The simulation error has small terms of order (queries)²/2²⁵⁶ from the 256-bit inner hashes and the shared 32-byte challenge. In the secp256k1 direction the fork term's 1/2²⁵⁶ becomes 2/2²⁵⁶, because two 256-bit challenges can share a secp256k1 residue. The order primalities are kernel-checked as well. See [RESULTS](RESULTS.md#milestone-7-progress) for exact statements and audits.
+
+**What is not settled.**
+- **O-7, needed only for C.** A and B reduce to ordinary DL. The broken-curve case C needs DL in the surviving curve to stay hard even with a free DL oracle for the other curve. A written generic-group argument supports this **[argued]** ([§9.2](docs/security-proof.md#92-justification)), since the two groups have distinct prime orders and no nontrivial homomorphism links them. The real risk it leaves open is a *correlated* break: an attack that, by exploiting curve representations, breaks both curves at once. It is an assumption about the real curves, not a theorem here.
+- **The post's literal construction.** The construction as post 1 writes it (one untagged hash and no keys in the combiner, frozen here as VSRC) is covered only by a written transfer argument **[argued]**. No break was found among the strategies examined ([variant study](docs/attacks-and-variants.md)). A Lean proof for VSRC is being worked on.
+- **Scope.** The proofs do not cover real curve arithmetic in Lean, concrete bit security, implementation properties, or quantum attackers. Both curves fall to a quantum computer.
 
 **Research artifact: not for production use and not quantum-safe.** This is an
 experimental Lean formalization and independent Python reference, not a protocol
-proposal or a signing library. **The one-curve-broken unforgeability claim remains open.**
-
-The construction combines secp256k1 and P-521 Schnorr responses with one shared
-hash challenge. Its goal is a smaller hybrid signature that remains unforgeable
-if either curve breaks while discrete log in the other stays hard. That goal is
-open. Both components are elliptic curves, so the construction offers no
-post-quantum authorization.
+proposal or a signing library.
 
 [SPEC v0.1](SPEC.md) defines a candidate 130-byte signature: a 32-byte secp256k1
 response, a 66-byte P-521 response and a 32-byte challenge. The source's
@@ -34,7 +49,7 @@ inventories their hypotheses.
 | **Proved, security reductions** | For either surviving group, the leaked-key and attacker-chosen companion-key games reduce to ordinary DLᵢ, for both EUF-CMA and SUF-CMA. The broken-group games, including SUF-B, reduce to DL_i relative to the companion-DL oracle (O-7, [open]). The bounds use abstract groups and classical random oracles. Lean checks the game adapter, residue-aware fork and scalar-order primalities. | [Bounds and audits](RESULTS.md#milestone-7-progress), [SUF statements](security/DualCurveSecurity/Strong/REPORT.md) |
 | **Tested** | Independent Python real-curve/toy vectors, known answers and expected rejections; Lean toy execution and real-suite envelope/codec/reduction checks. Runtime checks are separate from theorems. | [Executed checks](RESULTS.md#executed-checks), [reference](reference/README.md) |
 | **Argued** | The Stage 7.6 study found no break of the frozen post-1 variant VSRC among the strategies examined. Its transfer of the SPEC bounds to VSRC is a written argument. | [Attacks and variants](docs/attacks-and-variants.md) |
-| **Open** | Unforgeability, including the one-curve-broken goal and its assumptions; adequacy of the 32-byte shared challenge. | [SPEC §9](SPEC.md#9-open-decisions), [milestone 7](docs/milestone-7-security-proofs.md) |
+| **Open** | Assumption O-7 for the real curves; a Lean proof for the literal post-1 variant (VSRC); real-curve arithmetic and concrete bit security; SPEC's open encoding decisions. | [SPEC §9](SPEC.md#9-open-decisions), [O-7](docs/security-proof.md#9-assumption-o-7-what-a-one-curve-broken-claim-needs) |
 
 The Lean model uses abstract groups as field modules; it does not encode prime
 order or implement real secp256k1/P-521 arithmetic. Real curve arithmetic exists
@@ -60,12 +75,14 @@ Updated through Stage 7.6. The checked Lean results below apply to the abstract 
 - [x] Lean: games and exact adapter to SPEC v0.1 (Stage 7.1)
 - [x] Lean: Lemma F, the forking lemma for the non-injective secp256k1 challenge reduction
 - [x] Lean proves the secp256k1 and P-521 scalar orders prime. [Lucas certificates](security/DualCurveSecurity/OrderPrimality.lean)
-- [x] **Lean: Theorem A₂.** With the secp256k1 key leaked, a forger yields P-521 discrete logs, with the exact written loss `δ₂` and a forking-lemma bound ([details](RESULTS.md)).
-- [x] **Lean proves Theorem A₁.** With the P-521 key leaked, a forger yields secp256k1 discrete logs with simulation error `δ₁` and Lemma F’s residue penalty `2/2^256`. [Checked bound](security/STAGE72-A1.md)
-- [x] **Lean proves B₂ and B₁.** With the companion secret leaked and the companion verification key chosen by the attacker, a forger yields ordinary DL in the surviving group. [Companion-game bounds](security/DualCurveSecurity/Companion/REPORT.md)
-- [x] **Lean proves C₂ and C₁.** With the companion group broken, the reduction is to DL_i relative to the companion-DL oracle (O-7, [open]). The solver forwards companion-DL queries. [Checked bounds](RESULTS.md#milestone-7-progress)
-- [x] **Stage 7.5, SUF-CMA.** Lean checks strong unforgeability reductions for both surviving groups in L, K and B. SUF-B reduces to DL_i relative to the companion-DL oracle (O-7, [open]). [SUF bounds](security/DualCurveSecurity/Strong/REPORT.md)
-- [x] **Stage 7.6, attacks and variants [argued].** The study compares VSRC with SPEC v0.1 and identifies which weakened variants admit attacks at real parameters. [Variant study](docs/attacks-and-variants.md)
+- [x] **Lean: Theorems A₁, A₂ (leaked companion key).** A forger yields ordinary DL in the surviving curve, with simulation error `δᵢ` and fork penalty `μᵢ/2^256` (μ₁ = 2, μ₂ = 1). [A₂](security/STAGE72.md), [A₁](security/STAGE72-A1.md)
+- [x] **Lean: Theorems B₁, B₂ (attacker-chosen companion key).** Same target and bounds as A. [Companion-game bounds](security/DualCurveSecurity/Companion/REPORT.md)
+- [x] **Lean: Theorems C₁, C₂ (broken companion curve).** DL in the surviving curve relative to the companion-DL oracle (O-7, [open]); the solver forwards oracle queries. [Checked bounds](RESULTS.md#milestone-7-progress)
+- [x] **Lean: SUF-CMA (Stage 7.5)** for all six cases, with one extra companion-collision term. [SUF bounds](security/DualCurveSecurity/Strong/REPORT.md)
+- [x] **Attacks and variants (Stage 7.6) [argued].** No break of the literal post-1 variant VSRC was found among the strategies examined; real-parameter attacks were found only on deliberately weakened variants. [Variant study](docs/attacks-and-variants.md)
+- [ ] Concrete numbers: the proved bounds at realistic query budgets, compared with plain Schnorr/BIP340
+- [ ] Lean: the A/B/C/SUF reductions for VSRC, the post's literal construction
+- [ ] O-7: a rigorous or mechanized generic-group proof that a DL oracle for one curve does not help on the other (a written argument exists, [§9.2](docs/security-proof.md#92-justification), [argued])
 
 **Out of scope for now:** real curve arithmetic in Lean, a SHA-256 refinement proof, concrete bit security, constant time, nonce generation, and anything quantum.
 
@@ -90,9 +107,20 @@ python3 -I Proof/import_vectors.py --check
 `lake build` includes the library, axiom/statement checks and Lean tests, with
 warnings as errors. The reference uses the Python standard library; the recorded
 run used Python 3.14.8. Its OpenSSL public-key cross-check runs when `openssl` is
-installed and is skipped otherwise. The separate, heavier `security/` package
-has its own pins and [build evidence](security/REPORT.md); the root build does
-not validate that package.
+installed and is skipped otherwise.
+
+All unforgeability theorems live in the separate `security/` package (pinned
+VCVio; the root build does not validate it). It needs roughly 8 GiB of build
+cache:
+
+```sh
+cd security
+LEAN_NUM_THREADS=8 lake exe cache get
+LEAN_NUM_THREADS=8 lake build DualCurveSecurity SecurityChecks
+LEAN_NUM_THREADS=8 lake env lean AxiomsCheck.lean   # central axiom audit
+```
+
+[security/REPORT.md](security/REPORT.md) has the pins and build evidence.
 
 ## Read and contribute
 
@@ -102,7 +130,7 @@ not validate that package.
 | `Model/`, `Scheme/`, `Statements/`, `Proof/` | Abstract interfaces, construction, headline statements and proofs |
 | `Tests/`, `AxiomsCheck.lean`, `StatementsCheck.lean` | Known answers, expected rejections, axiom inventory and statement pinning |
 | [reference/](reference/README.md), [vectors/](vectors/README.md) | Independent Python implementation and shared fixtures |
-| [security/](security/REPORT.md) | Separate package for ongoing security-proof research |
+| [security/](security/REPORT.md) | Security games and the kernel-checked unforgeability reductions (A, B, C, SUF) |
 | [RESULTS.md](RESULTS.md), [ASSUMPTIONS.md](ASSUMPTIONS.md) | Evidence, hypotheses and limits |
 | [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) | Canonical contribution process and coding-agent rules |
 | [docs/sources.md](docs/sources.md) | Public source URLs, standards and upstream test data |
