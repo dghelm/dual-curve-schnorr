@@ -1,6 +1,6 @@
 # A PQ signature as a Schnorr challenge: a separate study
 
-Owner: Astra. Definitions frozen 2026-12-10. This is a side study of
+Definitions frozen 2026-12-10. This is a side study of
 [Delving #3493 posts 2–4](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/2),
 separate from [SPEC](../SPEC.md) and milestone 7. It changes neither.
 

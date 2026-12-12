@@ -1,11 +1,11 @@
 # Attacks and the source-faithful variant (Stage 7.6)
 
-Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-11, against [SPEC](../SPEC.md) v0.1 and Stage 7.6 of the [milestone 7 charter](milestone-7-security-proofs.md). This file replaces §6–§8 of [security-proof.md](security-proof.md), which now point here. The games, notation and theorems it refers to are those of security-proof §1–§5.
+Draft of 2026-12-11, against [SPEC](../SPEC.md) v0.1 and Stage 7.6 of the [milestone 7 charter](milestone-7-security-proofs.md). This file replaces §6–§8 of [security-proof.md](security-proof.md), which now point here. The games, notation and theorems it refers to are those of security-proof §1–§5.
 
 ## Summary
 
 - **No break of the source construction was found.** VSRC is this repository's frozen reading of the [post-1 construction](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/1) (§2). In the real suite, every theorem proved for SPEC v0.1 now holds for VSRC in Lean, in all six games, with one shared-oracle birthday term and no separate companion term (PRs #29, #31; [RESULTS](../RESULTS.md#milestone-7-progress)). **[Lean]** The written transfer in §5 and §6 came first and is kept as the argument. Among the strategies considered (§4), none beats the generic `t/2^256` strategy in EUF-CMA or L_j. The exception is R8 (§10): with `q_S` signatures on one message it costs about `2^256/q_S` in SUF, and in K_j/B_j under a changed companion key. That is impractical at real width. That is evidence about those strategies, in the random-oracle model, for the frozen VSRC with range checks. It is not a proof that no faster attack exists.
-- **No malleability in SPEC v0.1's 130-byte signature.** Fixed widths, canonical scalar ranges, byte comparison of `e` and injective point encodings give strong unforgeability at the cost of one companion-collision term (§3). **[argued]**; mechanization is Stage 7.5.
+- **No malleability in SPEC v0.1's 130-byte signature.** Fixed widths, canonical scalar ranges, byte comparison of `e` and injective point encodings give strong unforgeability at the cost of one companion-collision term (§3). **[proved]** in Lean (`Strong.*`, RESULTS).
 - **Two verifier deviations break SUF.**
   - Dropping the scalar range check (VNORANGE) gives about 127 valid aliases of every real-suite signature, at zero cost (R6).
   - Comparing residues instead of bytes (VRESCMP) gives aliases in the toy suite only (R5).
@@ -207,7 +207,7 @@ Bounds are relative to the V0 theorems (security-proof §4–§5): `δ_i` with `
 
 | Variant | A_i (L_j) | B_i (K_j) | C_i (B_j, relative to O-7) | SUF (all three games) |
 |---|---|---|---|---|
-| V0 | proved | proved (PR #16) | proved relative to `DL_i^{DL-O_j}` (PR #17; O-7 open) | §3: `+ q_j(q_j−1)/(2M)`; Stage 7.5 |
+| V0 | proved | proved (PR #16) | proved relative to `DL_i^{DL-O_j}` (PR #17; O-7 open) | §3: `+ q_j(q_j−1)/(2M)`; proved (PR #19) |
 | VZREJ | `+ 2q_c/M` (note 1) | same | same | as V0, plus note 1 |
 | VRED | fork term `2/M` for both `i`; `Unq ≤ 2/M` (note 2) | same | same | as V0, plus note 2 |
 | VTRUNC(b) | fork term `⌈2^b/n_i⌉/2^b` (note 3) | same | same | as V0, plus note 3; R1 matches |
@@ -302,7 +302,7 @@ Extraction then proceeds as in security-proof §4.4: same `R_i*`, two residues `
   - It does not show that no better attack exists.
   - It does not cover other readings of the post's encoding, or VSRC without range checks (R6).
   - It does not cover the post's later proposals (posts 2–4), as stated under the out-of-scope paragraph in §5.
-- **For SPEC v0.1:** an argued SUF proposition with a named single extra term, and measured absence of bit-flip, scalar-alias and residue-alias acceptance on the real suite. Mechanization is Stage 7.5.
+- **For SPEC v0.1:** an argued SUF proposition with a named single extra term, and measured absence of bit-flip, scalar-alias and residue-alias acceptance on the real suite. The SUF proposition is now kernel-checked (PR #19).
 - **Attacks that survive real parameters:** only on VTRUNC(b) (`2^b`, EUF) and VNORANGE (zero cost, SUF only). Both are deliberate weakenings. R8 (§10) applies to V0 and VSRC at real width, but at about `2^256/q_S` it is a tightness statement, not a practical attack.
 - **For the flat challenge (VFLAT, post 5):** kernel-checked theorems in all six games with a strictly smaller simulation error than nested v0.1 **[Lean]**. The source author's stated reasons for nesting are readability and modularity, not security ([post 6](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/6), §9).
 - No concrete security level is claimed for any variant (charter).
@@ -405,7 +405,7 @@ The same `δ` serves EUF, L_j, K_j and B_j and all their SUF versions, with the 
 
 ### 10.1 The attacks (R8)
 
-**R8. Companion-digest hit (VDIG(b), VSRCDIG(b) at toy width; V0 and VSRC at real width).**
+**R8. Companion-digest hit (VDIG(b), VSRCDIG(b) at truncated digest width; V0 and VSRC at full width).**
 - **Games.** SUF-L_j, SUF-K_j and SUF-B_j for both nested forms. EUF-K_j and EUF-B_j for VSRC. The adversary needs the companion secret `x_j`, which L_j and K_j give and B_j can obtain. It also needs `q_S` signing replies on **one** message `m`.
 - **Method.**
   - The signer returns `σ_k = (s_{i,k}, s_{j,k}, e_k)` for `k = 1..q_S`. Each one has a fresh companion nonce, and so a fresh companion digest `h_{j,k}`. The adversary recomputes each `h_{j,k}` from public data, since `R_{j,k} = s_{j,k}G − c_{j,k}P_j`.
@@ -443,16 +443,16 @@ The same `δ` serves EUF, L_j, K_j and B_j and all their SUF versions, with the 
 The existing nested proofs pick the fork at the adversary's combiner query `X*`. They pay `q_i²/2M` (inner collisions) and `q_i q_c/M` (late inner preimages) so that the surviving commitment is fixed across the two branches. That is the fixing lemma, security-proof §4. For SUF they also pay `q_j²/2M` for the companion.
 
 **Sketch: fork at the inner query.** Let `Y* = ser R* ‖ ser P_i ‖ M*` be the forgery's surviving inner input. Classify it by its first definition.
-1. **An adversary inner query.** Fork at `Y*`, with index space the adversary's `H_i` and `H_c` queries. `Y*` contains `R*`, so both branches share it, as in VFLAT. No fixing, `Coll_i` or late term is needed. Adversary-only collisions are irrelevant here. This removes the zero-signing-query counterexample to the existing selector that `astra-prime` found (security/O2 audit).
+1. **An adversary inner query.** Fork at `Y*`, with index space the adversary's `H_i` and `H_c` queries. `Y*` contains `R*`, so both branches share it, as in VFLAT. No fixing, `Coll_i` or late term is needed. Adversary-only collisions are irrelevant here. This removes the zero-signing-query counterexample to the existing selector recorded in the [security/O2 audit](../security/O2/PLAN.md).
 2. **A signer evaluation, of any role and any message.** Fork at `X*` as before. Extraction needs only that both branches use the same `Y*`. That fails only if another cell's output equals the signer-fresh digest. The bilinear charges are:
    - `q_S·q/M` for adversary-versus-signer and `q_S²/2M` for signer-versus-signer;
-   - `q_S·q/(n_j−1)` for a Sign companion address that was already defined. Only after this charge is the companion digest a fresh uniform value. The cache-hit case was raised by `astra-prime`.
+   - `q_S·q/(n_j−1)` for a Sign companion address that was already defined. Only after this charge is the companion digest a fresh uniform value. The cache-hit case is from the security/O2 audit.
 
    The same-role, same-message conclusion is used only when `X*` is the signer's programmed cell. Under VSRC's single oracle, a cell can serve different roles on different messages, so provenance must record "defined by Sign", not the role.
 3. **First defined at the final Verify.** About `(q_c + q_S + 1)/M + 1/M`.
 
 **Why it does not help.** In case 1 the fresh fork answer is an inner digest `h'`, not a challenge. The adversary's second branch may then evaluate several new combiner cells and choose among their answers. The probability that the extracted residues tie, `c(X**) ≡ c(X*) mod n_i`, must therefore be counted over every first definition in the branch-2 suffix: about `(q_c + q_S + 1)μ_i/M`. It cannot be charged as one draw.
-- **Charged after the fork,** this gives `a²/q − O(q/M)`, which is positive only when `a ≳ q/√M`. For example, with `q_S = 0`, `q = 2^64` and `a = 2^−96`, the existing bound is positive (`δ ≈ 2^−129`), but `q/M = 2^−192` already exceeds `a²/q = 2^−256`. That comparison is `astra-prime`'s.
+- **Charged after the fork,** this gives `a²/q − O(q/M)`, which is positive only when `a ≳ q/√M`. For example, with `q_S = 0`, `q = 2^64` and `a = 2^−96`, the existing bound is positive (`δ ≈ 2^−129`), but `q/M = 2^−192` already exceeds `a²/q = 2^−256`. That comparison is from the security/O2 audit.
 - **Charged inside the fork, per selected slot,** this gives `a(a/q − (q_c + q_S + 1)μ_i/M)`, with `q` the fork index space. That is positive only when `a > q(q_c + q_S + 1)μ_i/M`. With balanced budgets (`q_c + q_S = Θ(q)`) this is `Θ(q²/M)`, the same birthday scale as the `δ` terms it replaced. With unbalanced budgets, for example `q_S = 0`, many inner queries and few combiner queries, the threshold is only `Θ(q/M)`. There the route could beat the existing `q_i²/2M` charge, at the cost of a larger fork denominator. That comparison is not worked out here.
 
 So, for balanced budgets, the route moves the `q²/M` scale from `δ` into the fork penalty, and the advantage one can infer is no better. **[argued]** A tighter result would need a joint estimate of residue ties and successful selection on both branches, or a different extractor. Neither is attempted here. **[open]**

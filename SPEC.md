@@ -1,6 +1,6 @@
 # SPEC: shared-challenge dual-curve Schnorr, candidate v0.1
 
-**Status: candidate v0.1, 2026-12-10.** The parent drafted v0. The Lean lane reviewed it ([Proof/SpecReview.md](Proof/SpecReview.md)), the reference lane proposed changes (LANES.md), and the parent adopted the changes listed in §10. Both implementations follow v0.1. This document defines one candidate instantiation of the construction in [Delving Bitcoin #3493](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493) (version 1, [post 1](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/1)). It is not byte-for-byte faithful to the post. The post supplies no encoding, so no such fidelity is possible. The post has no security proof, and this specification does not supply one.
+**Status: candidate v0.1, 2026-12-10.** v0 was reviewed against the Lean model ([Proof/SpecReview.md](Proof/SpecReview.md)) and the Python reference, and the adopted changes are listed in §10. Both implementations follow v0.1. This document defines one candidate instantiation of the construction in [Delving Bitcoin #3493](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493) (version 1, [post 1](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/1)). It is not byte-for-byte faithful to the post. The post supplies no encoding, so no such fidelity is possible. The post has no security proof. The security reductions for this encoding are in [RESULTS](RESULTS.md#milestone-7-progress).
 
 Every choice is tagged:
 
@@ -8,7 +8,7 @@ Every choice is tagged:
 - **[V]** chooses a candidate variant where the source is underspecified or where this spec deliberately deviates;
 - **[S]** follows the source as written.
 
-Changes after review go through §10 (change log). Both lanes read this file; neither edits it unilaterally (see [LANES.md](LANES.md)).
+Changes after review go through §10 (change log).
 
 ## 1. Source normalization
 
@@ -31,7 +31,7 @@ As of 2026-12-11, through post 6 (links in [docs/sources.md](docs/sources.md)). 
 - [Post 3](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/3) (Pieter Wuille, `sipa`) is "relatively sure" the shared-`e` construction is fine, "including the fact that a 256-bit `e` hash suffices". It is being considered for a proposed P-521-based signature scheme. The costs the post names are a higher per-byte validation cost and the loss of batch validation. This is an **expert claim, not a proof**. It bears on O-1 and O-2.
 - [Post 2](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/2) (author, edited) proposes using a SHRINCS signature in place of the P-521 challenge. The author then retracts it: if SHRINCS breaks, its output may be preimageable, which breaks the P-521 component. Post 3 identifies that idea as a reinvention of [Bird-of-Prey 2](https://delvingbitcoin.org/t/bird-of-prey-2-non-malleable-schnorr-pq-signatures/2514), and [post 4](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/4) agrees, calling its commitment assumption "really strong". That construction is **out of scope** here. In this scheme, each component's contribution to `e` is a hash of that component's transcript. It is not the other scheme's signature output.
 - [Post 5](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/5) (`AdamISZ`, 2026-12-11) reads the construction as an AND of sigma protocols and asks why `e` is nested rather than one flat hash `h(R_2, R_5, P_2, P_5, m)`, expecting no difference in the ROM. It is studied as VFLAT in [attacks-and-variants §9](docs/attacks-and-variants.md#9-the-flat-challenge-vflat-post-5). The flat form is now kernel-checked in all six games with a smaller loss (RESULTS). It does not change this specification.
-- [Post 6](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/6) (author, 2026-12-11) answers post 5: there is "no real reason" for nesting. It "just looks cleaner / nicer" and "seems completely equivalent", and two separate hashes may make code easier to reason about, separating each algorithm's own transcript from "one other random thing that doesn't matter". This is the **author's stated reason, an expert claim, not a proof**. In this repository's results the two forms have different proved bounds. The nested form carries the inner-digest birthday terms, and the flat form matches single P-521 Schnorr. No attack exploits the difference. The modularity point is real; the flat form also costs fewer SHA-256 compressions.
+- [Post 6](https://delvingbitcoin.org/t/shorter-combined-secp256k1-p-521-signatures/3493/6) (author, 2026-12-11) answers post 5: there is "no real reason" for nesting. It "just looks cleaner / nicer" and "seems completely equivalent", and two separate hashes may make code easier to reason about, separating each algorithm's own transcript from "one other random thing that doesn't matter". This is the **author's stated reason, an expert claim, not a proof**. In this repository's results the two forms have different proved bounds. The nested form carries the inner-digest birthday terms, and the flat form matches single P-521 Schnorr. An impractical attack (R8, about `2^256/q_S` hash evaluations) separates them in SUF for the leaked/chosen/broken-companion games (v0.1 and VSRC) and in VSRC's changed-key K/B games; for v0.1 EUF no attack is known ([attacks-and-variants §10](docs/attacks-and-variants.md#10-o-2-tightness-do-the-nested-birthday-terms-reflect-an-attack)). The modularity point is real; the flat form also costs fewer SHA-256 compressions.
 
 ## 2. Groups and scalars
 
@@ -153,13 +153,13 @@ Positive known answers for each suite, plus expected rejections for:
 
 | ID | Question | Status |
 |---|---|---|
-| O-1 | Is a 32-byte shared challenge adequate when one curve is broken? The surviving component faces an adversary who can adaptively choose the broken component's contribution to the combiner. | Open. No attack found; reduction only sketched (`docs/security-model.md` §7–8). Post 3 states an expert view that a 256-bit `e` suffices, which is consistent with but not a proof of this. |
+| O-1 | Is a 32-byte shared challenge adequate when one curve is broken? The surviving component faces an adversary who can adaptively choose the broken component's contribution to the combiner. | Open as a tightness question. No attack found; the reductions B and C are kernel-checked (RESULTS). Post 3 states an expert view that a 256-bit `e` suffices, which is consistent with but not a proof of this. |
 | O-2 | Should `h_1`/`h_2` be wider, or `e` wider than 32 bytes, for P-521? | Open. Partly answered: R8 shows the SUF companion term is tight up to constants in SUF-L/K/B (and VSRC's K/B term likewise) when `q_S ≈ q` ([attacks-and-variants §10](docs/attacks-and-variants.md#10-o-2-tightness-do-the-nested-birthday-terms-reflect-an-attack)); v0.1 EUF is open. Keep v0 widths; a wider variant would be a new version (`docs/security-model.md` §9). |
 | O-3 | Reject `c_i = 0`? | Not rejected. Reaching it costs about 2^255–2^256 hash queries (`docs/security-model.md` §10). |
 | O-4 | SEC1 compressed vs x-only points in transcripts. | v0: compressed. |
 | O-5 | Bind the keys in the combiner as well as the inner hashes? | v0: yes (§4.3). |
 | O-6 | Batch verification | Out of scope; the source notes that (s,e) form loses common batching. |
-| O-7 | Does discrete log in the surviving group stay hard for an adversary that can solve discrete logs in the broken group (`DL_i^{DL-O_j}`)? | Open assumption of the security sketch (`docs/security-model.md` §6). |
+| O-7 | Does discrete log in the surviving group stay hard for an adversary that can solve discrete logs in the broken group (`DL_i^{DL-O_j}`)? | Open assumption of Theorems C₁/C₂ and SUF-B (`docs/security-proof.md` §9); generic-model evidence in `security/O7-FEASIBILITY.md`. |
 | O-8 | Unforgeability (EUF/SUF-CMA, and the one-component-broken games) | Kernel-checked in the classical ROM over abstract groups for all six games, both directions; the broken-curve games are relative to O-7. See [RESULTS](RESULTS.md#milestone-7-progress). |
 
 ## 10. Change log

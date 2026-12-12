@@ -1,6 +1,6 @@
 # Written security proofs and attack analysis (milestone 7)
 
-Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-10, against [SPEC](../SPEC.md) v0.1 and the [milestone 7 charter](milestone-7-security-proofs.md). This file provides:
+Written proof, draft of 2026-12-10, against [SPEC](../SPEC.md) v0.1 and the [milestone 7 charter](milestone-7-security-proofs.md). This file provides:
 
 1. The written game definitions that the Proof lane's Stage 7.1 Lean games should match (§2).
 2. A residue-aware forking lemma (§3).
@@ -15,7 +15,7 @@ Owner: paper/attacks lane (`dual-curve-ref`). Draft of 2026-12-10, against [SPEC
 - **[open]** Neither of the above.
 - **[expert claim]** A published statement by a named expert, quoted verbatim with a link to the post (see [sources](sources.md)). It records an opinion and carries no argument or proof here. It never upgrades another label, and nothing in this document depends on it.
 
-**Nothing in this file is [proved] beyond the cited Lean statements.** Theorem A_2 (§4) is **[proved]**: `SecondReduction.theorem_A₂` and its corollaries, recorded in RESULTS.md (PR #10) with the build record in [security/STAGE72.md](../security/STAGE72.md). Theorem A_1 (§4) is **[proved]**: `FirstReduction.theorem_A₁` and its corollaries, recorded in RESULTS.md (PR #14) with the build record in [security/STAGE72-A1.md](../security/STAGE72-A1.md). Lemma F (§3) is **[proved]** under VCVio's `PathCfReachable` premise: `le_prEvent_residueFork` and `le_prEvent_secp256k1_residueFork` in `security/DualCurveSecurity/ResidueFork.lean` (RESULTS.md, PR #7). Theorems B_1 and B_2 (§5.2) are **[proved]**: `Companion.First.theorem_B₁`, `Companion.Second.theorem_B₂` and their corollaries (RESULTS.md, PR #16), reducing to ordinary DL_i. Theorems C_1 and C_2 (§5.3) are **[proved]** relative to `DL_i^{DL-O_j}`: `Broken.First.theorem_C₁`, `Broken.Second.theorem_C₂` and their corollaries (RESULTS.md, PR #17). The assumption that this relativized DL_i is hard is SPEC O-7, **[open]**. Every other theorem in §4–§5, including the SUF statements (§5.4), is **[argued]** until the Proof lane mechanizes it. Runtime experiments ([attacks-and-variants.md](attacks-and-variants.md) §4) are measurements on specific inputs. They are never proofs.
+**Nothing in this file is [proved] beyond the cited Lean statements.** Theorem A_2 (§4) is **[proved]**: `SecondReduction.theorem_A₂` and its corollaries, recorded in RESULTS.md (PR #10) with the build record in [security/STAGE72.md](../security/STAGE72.md). Theorem A_1 (§4) is **[proved]**: `FirstReduction.theorem_A₁` and its corollaries, recorded in RESULTS.md (PR #14) with the build record in [security/STAGE72-A1.md](../security/STAGE72-A1.md). Lemma F (§3) is **[proved]** under VCVio's `PathCfReachable` premise: `le_prEvent_residueFork` and `le_prEvent_secp256k1_residueFork` in `security/DualCurveSecurity/ResidueFork.lean` (RESULTS.md, PR #7). Theorems B_1 and B_2 (§5.2) are **[proved]**: `Companion.First.theorem_B₁`, `Companion.Second.theorem_B₂` and their corollaries (RESULTS.md, PR #16), reducing to ordinary DL_i. Theorems C_1 and C_2 (§5.3) are **[proved]** relative to `DL_i^{DL-O_j}`: `Broken.First.theorem_C₁`, `Broken.Second.theorem_C₂` and their corollaries (RESULTS.md, PR #17). The assumption that this relativized DL_i is hard is SPEC O-7, **[open]**. The SUF statements (§5.4) are **[proved]** for all six cases (`Strong.*`, RESULTS.md, PR #19). The same games are also kernel-checked for the variants VSRC, VFLAT and VFLATSRC (RESULTS.md). Any other statement in §4–§5 is **[argued]**. Runtime experiments ([attacks-and-variants.md](attacks-and-variants.md) §4) are measurements on specific inputs. They are never proofs.
 
 ## 1. Setting and notation
 
@@ -511,7 +511,7 @@ The encoding analysis behind this section is [attacks-and-variants.md](attacks-a
   - dropping the range check (R6);
   - stating Strong-B against plain DL_i.
 
-**[argued]** until mechanized.
+**[proved]** in Lean (`Strong.*`; RESULTS.md, PR #19).
 
 ### 5.5 Tightness
 
@@ -626,6 +626,8 @@ How to read the table:
 - **Changing the inputs:** every term scales polynomially. With the DL advantage held fixed, doubling `q_F` multiplies the forking term by `√2`. If the solver's time also doubles under the quadratic generic hypothesis, the forking term grows by `2√2`. Doubling every hash-query count multiplies the quadratic hash terms by about 4.
 
 ## 11. Open items and requests
+
+*Historical (2026-12-10).* Items 1–2 are done, and SUF is now kernel-checked. Current status is in [RESULTS](../RESULTS.md).
 
 1. **Proof lane (7.1).** Please align the Lean games with §2, including the notes for Stage 7.1 alignment. Report any deviation in STATUS so this file can be updated, or so the disagreement can be recorded (charter "Disagreements").
 2. **Proof lane (7.2).** Lemma F's fiber-aware subtraction is the one non-VCVio ingredient for A_1. The fixing lemma (§4.3) is the 7.0 prototype target.
