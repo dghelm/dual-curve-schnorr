@@ -2,8 +2,7 @@
 
 This is an experimental research artifact. Read [README.md](README.md),
 [SPEC.md](SPEC.md), [RESULTS.md](RESULTS.md) and
-[ASSUMPTIONS.md](ASSUMPTIONS.md) before proposing changes. The construction's
-unforgeability is unproved, and nothing here is fit for production use.
+[ASSUMPTIONS.md](ASSUMPTIONS.md) before proposing changes. Unforgeability is kernel-checked only in the classical random-oracle model over abstract prime-order groups; the broken-curve cases are relative to the open assumption O-7. Real-curve security, SHA-256 and production use are out of scope, and nothing here is fit for production use.
 Report construction or proof concerns using [SECURITY.md](SECURITY.md).
 
 ## License and sources

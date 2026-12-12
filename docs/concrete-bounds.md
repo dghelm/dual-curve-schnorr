@@ -120,7 +120,7 @@ Columns: the forking term `√(q·Adv)`, the fork penalty `q·μ/M` (or `q/h`), 
 - **VFLAT** has the same bound as P-521 Schnorr with a 256-bit challenge at every budget. Its δ is `Q_S(1/n₂ + q_f/(n₂−1)) + 1/2²⁵⁶`, with no term of order `q²/2²⁵⁶`. **[Lean]** VFLATSRC (post 5 read literally) has the same rows, by a lossless transfer (PR #39). **[Lean]**
 - Single P-521 Schnorr is limited only by its forking term (`2^-163.5` at `qH = 2⁶⁴`).
 - **The 32-byte challenge alone costs nothing visible.** The "P-521 Schnorr, 256-bit challenge" row, a thought experiment, adds a fork penalty `q/2²⁵⁶ = 2^-192` and an unqueried-challenge term `2^-256`. Both are below the forking term.
-- The dual-curve bound is dominated by `δ₂`, specifically by the inner-collision term `q₂(q₂−1)/2M` and the late-preimage term `q₂q_c/M`, about `2^-127.4` together at `qH = 2⁶⁴` and about `2^-175` at `qH = 2⁴⁰`. These come from the 256-bit inner digest `h₂`: the proof must rule out two different P-521 commitments with the same inner digest. **[proved bound]**. Whether a real attack achieves `q²/2²⁵⁶` is **[open]**: R1 found only `q/2²⁵⁶`.
+- The dual-curve bound is dominated by `δ₂`, specifically by the inner-collision term `q₂(q₂−1)/2M` and the late-preimage term `q₂q_c/M`, about `2^-127.4` together at `qH = 2⁶⁴` and about `2^-175` at `qH = 2⁴⁰`. These come from the 256-bit inner digest `h₂`: the proof must rule out two different P-521 commitments with the same inner digest. **[proved bound]**. R8 ([attacks-and-variants §10](attacks-and-variants.md#10-o-2-tightness-do-the-nested-birthday-terms-reflect-an-attack)) reaches `t·q_S/2²⁵⁶` (the `q²/2²⁵⁶` scale when `q_S ≈ q`) in SUF and VSRC's K/B **[argued]**; for v0.1 EUF and small `q_S` it stays **[open]**.
 
 ### 3.3 Term by term
 

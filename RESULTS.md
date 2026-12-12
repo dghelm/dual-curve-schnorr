@@ -2,7 +2,7 @@
 
 **As of 2026-12-11, SPEC v0.1.** Milestones 2–5 cover the executable construction, honest correctness, codec correspondence, special soundness and expected-rejection checks. **Lean checks the six EUF-CMA reductions and their six SUF-CMA counterparts in Stages 7.2–7.5** over abstract groups in the classical random-oracle model. A₁/A₂ handle a leaked companion key and B₁/B₂ allow the attacker to choose the companion verification key. Both families reduce forgery to ordinary discrete log in the surviving group. C₁/C₂ and SUF-B handle a broken companion group and reduce forgery to DL_i relative to the companion-DL oracle (O-7, [open]). [Milestone 7 progress](#milestone-7-progress)
 
-The parent re-ran the build, the checks and the tests independently. The lane reports have the details: [Proof/Implementation.md](Proof/Implementation.md) (Lean) and [reference/README.md](reference/README.md) (Python).
+The build, checks and tests were re-run independently of the agents that wrote them. Details: [Proof/Implementation.md](Proof/Implementation.md) (Lean) and [reference/README.md](reference/README.md) (Python).
 
 ## Kernel-checked statements
 
@@ -52,6 +52,17 @@ From [docs/security-model.md](docs/security-model.md) (draft, every claim labell
 - **Comparison baseline:** two concatenated independent signatures meet the one-curve-broken game only if each signature covers both public keys [argued].
 
 ## Milestone 7 progress
+
+**Current state.** Every row is kernel-checked in the classical random-oracle model over abstract prime-order groups, in both directions (`i` = surviving curve), for EUF-CMA and SUF-CMA in games L (leaked companion key), K (attacker-chosen companion key) and B (broken companion group). Fork shape: `a·(a/q − μᵢ/2²⁵⁶) ≤ Pr[solver wins]` with `a = ε − δᵢ`, `μ₁ = 2`, `μ₂ = 1`. Only `propext`, `Classical.choice` and `Quot.sound` occur.
+
+| Construction | L, K target | B target | Simulation error `δᵢ` | Lean |
+|---|---|---|---|---|
+| SPEC v0.1 (nested, keyed combiner) | ordinary DLᵢ | DLᵢ relative to the companion-DL oracle (O-7) | security-proof §4 `δᵢ`; SUF adds `q_j(q_j−1)/2M` | `First*`, `Second*`, `Companion/`, `Broken/`, `Strong/` |
+| VSRC (post 1 as written) | ordinary DLᵢ | relative (O-7) | `qs(1/nᵢ + q_h/(nᵢ−1) + q_h/M) + q_h(q_h−1)/2M + 1/M`, `q_h = qa+3qs+3`; SUF the same | `Source/` |
+| VFLAT (flat hash, post 5) | ordinary DLᵢ | relative (O-7) | `qs(1/nᵢ + (qa+qs+1)/(nᵢ−1)) + 1/M`; SUF the same | `Flat/` |
+| VFLATSRC (post 5 literally) | ordinary DLᵢ | relative (O-7) | same as VFLAT | `FlatSource/` |
+
+The entries below are the chronological record. File and test counts in them are as of each checkpoint.
 
 **Stage 7.0, feasibility: GO** ([security/REPORT.md](security/REPORT.md); Codex review APPROVED).
 

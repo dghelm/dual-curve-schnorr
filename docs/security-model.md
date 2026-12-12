@@ -1,6 +1,8 @@
 # Security model: shared-challenge dual-curve Schnorr (draft)
 
-Owner: reference lane. Draft of 2026-12-10, updated for [SPEC](../SPEC.md) v0.1 (verification steps 1–6). This document covers charter milestone 5 ([charter](charter.md)), in particular SPEC open questions O-1 and O-2.
+> **Historical framing document (milestone 5, 2026-12-10).** It set up the games before any proof existed, so its statements that unforgeability is unproved are out of date. The kernel-checked reductions are in [RESULTS](../RESULTS.md#milestone-7-progress) and the written proofs in [security-proof.md](security-proof.md).
+
+Draft of 2026-12-10, updated for [SPEC](../SPEC.md) v0.1 (verification steps 1–6). This document covers charter milestone 5 ([charter](charter.md)), in particular SPEC open questions O-1 and O-2.
 
 **Nothing here establishes that the construction is secure.** It does three things:
 
